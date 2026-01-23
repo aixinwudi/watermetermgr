@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}用户管理 - 水表出入库系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0">
+                <i class="fas fa-users me-2"></i>
+                用户管理
+            </h2>
+        </div>
+        <div class="card-body">
+            <!-- 添加用户按钮 -->
+            <div class="mb-4">
+                <a href="{{ url_for('add_user') }}" class="btn btn-success btn-lg">
+                    <i class="fas fa-plus me-2"></i>
+                    添加新用户
+                </a>
+            </div>
+            
+            <!-- 用户列表 -->
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>角色</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>
+                                <span class="badge bg-{% if user.is_admin() %}primary{% else %}secondary{% endif %}">
+                                    {{ '管理员' if user.is_admin() else '普通用户' }}
+                                </span>
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <!-- 修改密码按钮 -->
+                                <a href="{{ url_for('change_password', user_id=user.id) }}" class="btn btn-primary btn-sm me-2">
+                                    <i class="fas fa-key me-1"></i>
+                                    修改密码
+                                </a>
+                                <!-- 删除用户按钮 -->
+                                <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要删除用户 {{ user.username }} 吗？')">
+                                        <i class="fas fa-trash-alt me-1"></i>
+                                        删除
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

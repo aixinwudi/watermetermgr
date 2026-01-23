@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}水表出入库系统{% endblock %}</title>
+    <!-- 引入本地Bootstrap CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <!-- 引入本地Font Awesome -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}">
+    <!-- 自定义CSS -->
+    <style>
+        /* 全局样式 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            font-size: 16px;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 导航栏样式 */
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(135deg, #0066cc 0%, #004085 100%);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+        }
+        
+        .nav-link:hover {
+            color: #ffd700 !important;
+            transform: translateY(-1px);
+        }
+        
+        /* 主内容区 */
+        .container {
+            max-width: 1200px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.6rem 1.2rem;
+            font-size: 1rem;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 消息提示样式 */
+        .alert {
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border: none;
+            margin-bottom: 1.5rem;
+        }
+        
+        /* 表格样式 */
+        .table {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .table thead th {
+            background: linear-gradient(135deg, #0066cc 0%, #004085 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+            padding: 1rem;
+        }
+        
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        .table tbody tr:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .table td {
+            padding: 0.8rem;
+        }
+        
+        /* 页脚样式 */
+        footer {
+            background-color: #343a40;
+            color: white;
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+        
+        /* 渐变背景 */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        /* 阴影效果 */
+        .shadow-sm {
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08) !important;
+        }
+        
+        .shadow-md {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        .shadow-lg {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+        }
+        
+        /* 移动端优化 */
+        @media (max-width: 768px) {
+            /* 导航栏优化 */
+            .navbar-brand {
+                font-size: 1.25rem;
+            }
+            
+            /* 主内容区边距优化 */
+            .container {
+                padding-left: 15px;
+                padding-right: 15px;
+            }
+            
+            /* 减少卡片内边距 */
+            .card-body {
+                padding: 1.5rem !important;
+            }
+            
+            /* 按钮尺寸优化 */
+            .btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+            
+            /* 减少间距 */
+            .mb-5, .my-5 {
+                margin-bottom: 2rem !important;
+            }
+            
+            .mt-5, .my-5 {
+                margin-top: 2rem !important;
+            }
+            
+            /* 优化标题大小 */
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            h2 {
+                font-size: 1.5rem;
+            }
+            
+            h3 {
+                font-size: 1.3rem;
+            }
+            
+            h4 {
+                font-size: 1.1rem;
+            }
+            
+            /* 表格优化 */
+            .table-responsive {
+                overflow-x: auto;
+            }
+            
+            /* 筛选表单优化 */
+            .row g-4 {
+                gap: 1rem !important;
+            }
+            
+            /* 欢迎横幅优化 */
+            .gradient-bg {
+                padding: 2rem 1.5rem !important;
+            }
+            
+            /* 统计卡片优化 */
+            .card {
+                margin-bottom: 1rem;
+            }
+            
+            /* 页脚优化 */
+            footer {
+                padding: 1.5rem 0;
+                margin-top: 2rem;
+            }
+            
+            /* 确保所有元素都能点击 */
+            a, button {
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            
+            /* 导航栏文本对齐 */
+            .navbar-text {
+                margin-top: 10px;
+                text-align: center;
+                display: block;
+            }
+            
+            /* 按钮组优化 */
+            .btn-group {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+        
+        /* 小屏幕移动端优化 */
+        @media (max-width: 576px) {
+            /* 进一步减小标题大小 */
+            h1 {
+                font-size: 1.6rem;
+            }
+            
+            /* 进一步减小卡片内边距 */
+            .card-body {
+                padding: 1rem !important;
+            }
+            
+            /* 确保表格行不换行 */
+            .table td {
+                white-space: nowrap;
+            }
+        }
+        
+        /* 页脚样式优化 */
+        footer {
+            background: linear-gradient(135deg, #0066cc 0%, #004085 100%);
+            color: white;
+            margin-top: auto;
+        }
+        
+        .footer-gradient {
+            background: linear-gradient(135deg, #0066cc 0%, #004085 100%);
+        }
+        
+        .footer-logo i {
+            vertical-align: middle;
+        }
+        
+        .footer-links li a {
+            transition: all 0.3s ease;
+        }
+        
+        .footer-links li a:hover {
+            transform: translateX(5px);
+        }
+        
+        .footer-social a {
+            transition: all 0.3s ease;
+        }
+        
+        .footer-social a:hover {
+            transform: translateY(-3px);
+        }
+        
+        .footer-contact li {
+            transition: all 0.3s ease;
+        }
+        
+        .footer-contact li:hover {
+            transform: translateX(5px);
+        }
+        
+        .footer-stats li {
+            transition: all 0.3s ease;
+        }
+        
+        .footer-stats li:hover {
+            transform: translateY(-3px);
+        }
+        
+        /* 响应式页脚 */
+        @media (max-width: 768px) {
+            .footer-links, .footer-contact, .footer-stats {
+                padding-left: 0;
+            }
+            
+            .footer-links li, .footer-contact li, .footer-stats li {
+                margin-bottom: 1rem;
+            }
+            
+            .footer-logo {
+                margin-bottom: 1.5rem;
+            }
+        }
+        
+        /* 新页脚样式 */
+        .bg-gray-800 {
+            background-color: #1f2937;
+        }
+        
+        .bg-gray-700 {
+            background-color: #374151;
+        }
+        
+        .text-gray-400 {
+            color: #e5e7eb;
+        }
+        
+        .text-gray-500 {
+            color: #d1d5db;
+        }
+        
+        .text-gray-600 {
+            color: #9ca3af;
+        }
+        
+        .border-gray-700 {
+            border-color: #374151;
+        }
+        
+        .max-w-md {
+            max-width: 28rem;
+        }
+        
+        .footer-brand .text-primary {
+            color: #0d6efd;
+        }
+        
+        .footer-links a {
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        
+        .footer-links a:hover {
+            color: #ffffff;
+        }
+        
+        .font-weight-bold {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-tachometer-alt me-2"></i>
+                水表出入库系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                            <i class="fas fa-home me-1"></i>
+                            首页
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['single_in', 'batch_in'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-arrow-down me-1"></i>
+                            入库管理
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('single_in') }}">单个入库</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('batch_in') }}">Excel批量入库</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['single_out', 'batch_out'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-arrow-up me-1"></i>
+                            出库管理
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('single_out') }}">单个出库</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('batch_out') }}">Excel批量出库</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['inventory', 'out_inventory'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-boxes me-1"></i>
+                            库存查询
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('inventory') }}">在库水表查询</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('out_inventory') }}">已出库水表查询</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'config' %}active{% endif %}" href="{{ url_for('config') }}">
+                            <i class="fas fa-cog me-1"></i>
+                            配置管理
+                        </a>
+                    </li>
+                    {% if current_user.is_admin() %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}">
+                            <i class="fas fa-users-cog me-1"></i>
+                            用户管理
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            {{ current_user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="#" disabled>
+                                    <i class="fas fa-id-badge me-1"></i>
+                                    {{ '管理员' if current_user.is_admin() else '普通用户' }}
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                                    <i class="fas fa-sign-out-alt me-1"></i>
+                                    退出登录
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="container mt-5">
+        <!-- 消息提示 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- 页面内容 -->
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="mt-auto bg-gray-800 text-white py-3">
+        <div class="container">
+            <!-- 系统信息和授权 -->
+            <div class="row">
+                <div class="col-12 text-center">
+                    <p class="text-gray-400 small mb-2">
+                        水表出入库系统 - 高效、准确、可靠的水表库存管理解决方案
+                    </p>
+                    <p class="text-gray-500 small mb-2">
+                        本系统授权给<strong>玛纳斯淼润农信息技术有限公司</strong>使用
+                    </p>
+                    <!-- 版权信息 -->
+                    <p class="text-gray-600 small mb-0">
+                        © 2026 版权所有
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 引入本地Bootstrap JS -->
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        // 设置当前时间
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            const currentTime = now.toLocaleDateString('zh-CN', options);
+            const navbarText = document.querySelector('.navbar-text');
+            if (navbarText) {
+                navbarText.innerHTML = `<i class="fas fa-clock me-1"></i>${currentTime}`;
+            }
+        });
+    </script>
+</body>
+</html>

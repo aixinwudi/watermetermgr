@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}批量入库预览{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>批量入库预览</h2>
+    
+    <!-- 导入统计信息 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">总记录数</h5>
+                    <p class="card-text display-4">{{ total }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">有效记录</h5>
+                    <p class="card-text display-4">{{ valid_count }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-danger mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">无效记录</h5>
+                    <p class="card-text display-4">{{ invalid_count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 预览表格 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>导入数据预览</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>序号</th>
+                            <th>型号</th>
+                            <th>运营商</th>
+                            <th>口径</th>
+                            <th>库房</th>
+                            <th>数量</th>
+                            <th>状态</th>
+                            <th>错误信息</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in preview_data %}
+                        <tr class="{{ 'table-success' if item.valid else 'table-danger' }}">
+                            <td>{{ item.index }}</td>
+                            <td>{{ item.model }}</td>
+                            <td>{{ item.operator }}</td>
+                            <td>{{ item.diameter }}</td>
+                            <td>{{ item.warehouse }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>
+                                {% if item.valid %}
+                                <span class="badge badge-success">有效</span>
+                                {% else %}
+                                <span class="badge badge-danger">无效</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.errors %}
+                                <ul class="list-unstyled mb-0">
+                                    {% for error in item.errors %}
+                                    <li class="text-danger">{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                - 无 - 
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 操作按钮 -->
+    <div class="text-center">
+        <form action="{{ url_for('batch_in_confirm') }}" method="POST" class="d-inline">
+            <button type="submit" class="btn btn-success btn-lg mr-3" {% if valid_count == 0 %}disabled{% endif %}>
+                <i class="fas fa-check"></i> 确认导入
+            </button>
+        </form>
+        <a href="{{ url_for('batch_in') }}" class="btn btn-danger btn-lg">
+            <i class="fas fa-times"></i> 取消
+        </a>
+    </div>
+</div>
+{% endblock %}

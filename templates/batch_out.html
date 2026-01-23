@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Excel批量出库</h2>
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="file" class="form-label">选择Excel文件 <span class="text-danger">*</span></label>
+        <input class="form-control" type="file" id="file" name="file" accept=".xlsx,.xls" required>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="card-title">Excel文件格式要求</h5>
+        </div>
+        <div class="card-body">
+            <ul>
+                <li>文件格式：.xlsx 或 .xls</li>
+                <li>必须包含列：<strong>型号</strong>、<strong>运营商</strong>、<strong>口径</strong>、<strong>库房</strong>、<strong>出库数量</strong></li>
+                <li>每一行代表一种属性组合的水表出库记录，出库数量列表示该属性组合的出库数量</li>
+                <li>系统会自动检查是否存在匹配的水表记录以及库存是否足够</li>
+                <li>示例：</li>
+            </ul>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>型号</th>
+                        <th>运营商</th>
+                        <th>口径</th>
+                        <th>库房</th>
+                        <th>出库数量</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NB</td>
+                        <td>移动</td>
+                        <td>DN15</td>
+                        <td>大库房</td>
+                        <td>5</td>
+                    </tr>
+                    <tr>
+                        <td>4G</td>
+                        <td>电信</td>
+                        <td>DN20</td>
+                        <td>小库房</td>
+                        <td>3</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="mb-3">
+        <a href="{{ url_for('download_out_template') }}" class="btn btn-info">下载出库模板</a>
+    </div>
+    <button type="submit" class="btn btn-primary">批量出库</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">返回首页</a>
+</form>
+{% endblock %}

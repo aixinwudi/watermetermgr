@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}首页 - 水表出入库系统{% endblock %}
+
+{% block content %}
+    <!-- 欢迎横幅 -->
+    <div class="gradient-bg rounded-4 p-5 shadow-lg mb-5">
+        <div class="row">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold">欢迎使用水表出入库系统</h1>
+                <p class="lead mt-3">高效、准确、可靠的水表库存管理解决方案</p>
+                <div class="mt-4">
+                    <a href="{{ url_for('single_in') }}" class="btn btn-light btn-lg me-3 shadow-sm">
+                        <i class="fas fa-arrow-down me-2"></i>单个入库
+                    </a>
+                    <a href="{{ url_for('single_out') }}" class="btn btn-outline-light btn-lg shadow-sm">
+                        <i class="fas fa-arrow-up me-2"></i>单个出库
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4 d-flex justify-content-center align-items-center">
+                <i class="fas fa-tachometer-alt" style="font-size: 150px; opacity: 0.8;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="row mb-5">
+        <div class="col-md-3 mb-4">
+            <div class="card text-center shadow-md">
+                <div class="card-body">
+                    <div class="text-primary mb-3">
+                        <i class="fas fa-boxes" style="font-size: 3rem;"></i>
+                    </div>
+                    <h3 class="card-title fw-bold">{{ total_meters }}</h3>
+                    <p class="card-text text-muted">总水表数量</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card text-center shadow-md">
+                <div class="card-body">
+                    <div class="text-success mb-3">
+                        <i class="fas fa-check-circle" style="font-size: 3rem;"></i>
+                    </div>
+                    <h3 class="card-title fw-bold">{{ in_stock_meters }}</h3>
+                    <p class="card-text text-muted">在库数量</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card text-center shadow-md">
+                <div class="card-body">
+                    <div class="text-warning mb-3">
+                        <i class="fas fa-times-circle" style="font-size: 3rem;"></i>
+                    </div>
+                    <h3 class="card-title fw-bold">{{ out_stock_meters }}</h3>
+                    <p class="card-text text-muted">已出库数量</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card text-center shadow-md">
+                <div class="card-body">
+                    <div class="text-info mb-3">
+                        <i class="fas fa-history" style="font-size: 3rem;"></i>
+                    </div>
+                    <h3 class="card-title fw-bold">{{ total_records }}</h3>
+                    <p class="card-text text-muted">操作记录</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 库存预警 -->
+    {% if zero_stock_meters %}
+    <div class="card shadow-lg rounded-4 mb-5 border-danger">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-exclamation-triangle me-2"></i>库存预警
+            </h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-4">以下水表型号库存不足，需要及时补充：</p>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>型号</th>
+                            <th>运营商</th>
+                            <th>口径</th>
+                            <th>库房</th>
+                            <th>入库日期</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for meter in zero_stock_meters %}
+                        <tr>
+                            <td>{{ meter.model }}</td>
+                            <td>{{ meter.operator }}</td>
+                            <td>{{ meter.diameter }}</td>
+                            <td>{{ meter.warehouse }}</td>
+                            <td>{{ meter.created_at.strftime('%Y-%m-%d') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4 text-end">
+                <a href="{{ url_for('out_inventory') }}" class="btn btn-outline-danger btn-sm">
+                    <i class="fas fa-list-alt me-2"></i>查看全部已出库水表
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 功能区块 -->
+    <div class="row mb-5">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-md h-100">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-rocket me-2"></i>主要功能
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-primary mb-2">
+                                    <i class="fas fa-arrow-down" style="font-size: 2rem;"></i>
+                                </div>
+                                <h5 class="fw-bold">单个入库</h5>
+                                <p class="text-sm text-muted">支持单个水表的入库操作，录入详细信息</p>
+                                <a href="{{ url_for('single_in') }}" class="text-primary text-sm">
+                                    查看详情 <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-success mb-2">
+                                    <i class="fas fa-arrow-up" style="font-size: 2rem;"></i>
+                                </div>
+                                <h5 class="fw-bold">单个出库</h5>
+                                <p class="text-sm text-muted">支持单个水表的出库操作，快速便捷</p>
+                                <a href="{{ url_for('single_out') }}" class="text-success text-sm">
+                                    查看详情 <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-warning mb-2">
+                                    <i class="fas fa-file-excel" style="font-size: 2rem;"></i>
+                                </div>
+                                <h5 class="fw-bold">批量入库</h5>
+                                <p class="text-sm text-muted">通过Excel文件批量导入水表信息</p>
+                                <a href="{{ url_for('batch_in') }}" class="text-warning text-sm">
+                                    查看详情 <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-danger mb-2">
+                                    <i class="fas fa-file-export" style="font-size: 2rem;"></i>
+                                </div>
+                                <h5 class="fw-bold">批量出库</h5>
+                                <p class="text-sm text-muted">通过Excel文件批量导出水表</p>
+                                <a href="{{ url_for('batch_out') }}" class="text-danger text-sm">
+                                    查看详情 <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-md h-100">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-search me-2"></i>查询功能
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="fas fa-box me-2 text-primary"></i>库存查询
+                        </h5>
+                        <div class="row">
+                            <div class="col-sm-6 mb-3">
+                                <a href="{{ url_for('inventory') }}" class="btn btn-outline-primary w-100 shadow-sm">
+                                    <i class="fas fa-check-circle me-2"></i>在库水表
+                                </a>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <a href="{{ url_for('out_inventory') }}" class="btn btn-outline-warning w-100 shadow-sm">
+                                    <i class="fas fa-times-circle me-2"></i>已出库水表
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h5 class="fw-bold mb-3">
+                            <i class="fas fa-filter me-2 text-success"></i>高级查询
+                        </h5>
+                        <div class="input-group shadow-sm">
+                            <a href="{{ url_for('inventory') }}" class="btn btn-success w-100">
+                                <i class="fas fa-search me-2"></i>库存查询
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作指南 -->
+    <div class="card shadow-md mb-5">
+        <div class="card-header bg-info text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-book me-2"></i>操作指南
+            </h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <div class="bg-info text-white rounded-circle p-3 mb-3 mx-auto" style="width: 80px; height: 80px;">
+                            <i class="fas fa-arrow-down" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="fw-bold">入库操作</h5>
+                        <ol class="list-group list-group-numbered mt-3 text-start">
+                            <li class="list-group-item">点击"入库管理"菜单</li>
+                            <li class="list-group-item">选择"单个入库"或"Excel批量入库"</li>
+                            <li class="list-group-item">填写相关信息或上传Excel文件</li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <div class="bg-success text-white rounded-circle p-3 mb-3 mx-auto" style="width: 80px; height: 80px;">
+                            <i class="fas fa-arrow-up" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="fw-bold">出库操作</h5>
+                        <ol class="list-group list-group-numbered mt-3 text-start">
+                            <li class="list-group-item">点击"出库管理"菜单</li>
+                            <li class="list-group-item">选择"单个出库"或"Excel批量出库"</li>
+                            <li class="list-group-item">输入表号或上传Excel文件</li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <div class="bg-warning text-white rounded-circle p-3 mb-3 mx-auto" style="width: 80px; height: 80px;">
+                            <i class="fas fa-search" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="fw-bold">库存查询</h5>
+                        <ol class="list-group list-group-numbered mt-3 text-start">
+                            <li class="list-group-item">点击"库存查询"菜单</li>
+                            <li class="list-group-item">选择"在库"或"已出库"查询</li>
+                            <li class="list-group-item">可通过口径筛选特定水表</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

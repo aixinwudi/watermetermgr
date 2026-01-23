@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}批量水表出库 - 水表出入库系统{% endblock %}
+
+{% block content %}
+    <div class="card shadow-lg rounded-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-arrow-up me-2"></i>批量水表出库
+            </h4>
+        </div>
+        <div class="card-body p-5">
+            <form method="POST">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="model" class="form-label fw-bold">
+                                <i class="fas fa-tachometer-alt me-2 text-primary"></i>
+                                水表型号 <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select shadow-sm" id="model" name="model" required>
+                                <option value="">请选择型号</option>
+                                {% for model in models %}
+                                <option value="{{ model }}">{{ model }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="operator" class="form-label fw-bold">
+                                <i class="fas fa-network-wired me-2 text-primary"></i>
+                                运营商
+                            </label>
+                            <select class="form-select shadow-sm" id="operator" name="operator">
+                                <option value="">请选择运营商（可选）</option>
+                                {% for operator in operators %}
+                                <option value="{{ operator }}">{{ operator }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="warehouse" class="form-label fw-bold">
+                                <i class="fas fa-warehouse me-2 text-primary"></i>
+                                库房 <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select shadow-sm" id="warehouse" name="warehouse" required>
+                                <option value="">请选择库房</option>
+                                {% for warehouse in warehouses %}
+                                <option value="{{ warehouse }}">{{ warehouse }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="diameter" class="form-label fw-bold">
+                                <i class="fas fa-ruler-combined me-2 text-primary"></i>
+                                口径 <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select shadow-sm" id="diameter" name="diameter" required>
+                                <option value="">请选择口径</option>
+                                {% for diameter in diameters %}
+                                <option value="{{ diameter }}">{{ diameter }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label fw-bold">
+                                <i class="fas fa-sort-numeric-up me-2 text-primary"></i>
+                                数量 <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" class="form-control shadow-sm" id="quantity" name="quantity" required 
+                                   placeholder="请输入出库数量" min="1">
+                            <div class="form-text text-muted">出库数量必须大于0</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-5 text-center">
+                    <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                        <i class="fas fa-check-circle me-2"></i>确认出库
+                    </button>
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-lg shadow-sm ms-3">
+                        <i class="fas fa-times-circle me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

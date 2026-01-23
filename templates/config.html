@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>系统配置管理</h2>
+    <div>
+    </div>
+</div>
+
+<form method="POST">
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="card-title">基本配置</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="warehouses" class="form-label">库房列表</label>
+                <textarea class="form-control" id="warehouses" name="warehouses" rows="3" placeholder="请输入库房列表，用逗号分隔，如：大库房,小库房">{{ warehouses }}</textarea>
+                <div class="form-text">多个库房用逗号分隔，如：大库房,小库房,新库房</div>
+            </div>
+            <div class="mb-3">
+                <label for="diameters" class="form-label">口径列表</label>
+                <textarea class="form-control" id="diameters" name="diameters" rows="3" placeholder="请输入口径列表，用逗号分隔，如：DN15,DN20,DN25">{{ diameters }}</textarea>
+                <div class="form-text">多个口径用逗号分隔，如：DN15,DN20,DN25,DN32</div>
+            </div>
+            <div class="mb-3">
+                <label for="models" class="form-label">型号列表</label>
+                <textarea class="form-control" id="models" name="models" rows="3" placeholder="请输入型号列表，用逗号分隔，如：NB,4G,蓝牙">{{ models }}</textarea>
+                <div class="form-text">多个型号用逗号分隔，如：NB,4G,蓝牙,有线</div>
+            </div>
+            <div class="mb-3">
+                <label for="operators" class="form-label">运营商列表</label>
+                <textarea class="form-control" id="operators" name="operators" rows="3" placeholder="请输入运营商列表，用逗号分隔，如：移动,电信,联通">{{ operators }}</textarea>
+                <div class="form-text">多个运营商用逗号分隔，如：移动,电信,联通,广电</div>
+            </div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">保存配置</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">返回首页</a>
+</form>
+
+
+
+{% if configs %}
+    <div class="mt-5">
+        <h3>所有配置项</h3>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>配置键</th>
+                    <th>配置值</th>
+                    <th>描述</th>
+                    <th>更新时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for config in configs %}
+                <tr>
+                    <td>{{ config.id }}</td>
+                    <td>{{ config.key }}</td>
+                    <td>{{ config.value }}</td>
+                    <td>{{ config.description }}</td>
+                    <td>{{ config.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}
