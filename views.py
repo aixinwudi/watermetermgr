@@ -1045,8 +1045,8 @@ def out_inventory():
     page = request.args.get('page', 1, type=int)
     per_page = 20
     
-    # 筛选库存等于0的记录
-    query = query.filter(WaterMeter.quantity == 0)
+    # 筛选有出库记录的水表
+    query = query.join(InventoryRecord).filter(InventoryRecord.type == 'out').distinct()
     
     if export == 'excel':
         # 导出时获取所有数据
