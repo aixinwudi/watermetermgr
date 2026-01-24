@@ -917,8 +917,16 @@ def inventory():
         query = query.filter(WaterMeter.quantity == 0)
     # 如果是'all'，则不添加任何过滤条件
     
-    # 获取所有符合条件的水表
-    meters = query.all()
+    # 为列表页面添加分页，导出时不使用分页
+    page = request.args.get('page', 1, type=int)
+    per_page = 20
+    
+    if export == 'excel':
+        # 导出时获取所有数据
+        meters = query.all()
+    else:
+        # 列表页面使用分页
+        meters = query.paginate(page=page, per_page=per_page)
     
     # 导出Excel功能
     if export == 'excel':
@@ -1007,8 +1015,19 @@ def out_inventory():
     if warehouse:
         query = query.filter_by(warehouse=warehouse)
     
-    # 获取所有符合条件的水表，只显示库存等于0的
-    meters = query.filter(WaterMeter.quantity == 0).all()
+    # 为列表页面添加分页，导出时不使用分页
+    page = request.args.get('page', 1, type=int)
+    per_page = 20
+    
+    # 筛选库存等于0的记录
+    query = query.filter(WaterMeter.quantity == 0)
+    
+    if export == 'excel':
+        # 导出时获取所有数据
+        meters = query.all()
+    else:
+        # 列表页面使用分页
+        meters = query.paginate(page=page, per_page=per_page)
     
     # 导出Excel功能
     if export == 'excel':
@@ -1283,12 +1302,18 @@ def inventory_log():
                 flash(f'撤回失败：{str(e)}', 'danger')
             return redirect(url_for('inventory_log'))
     
-    # 获取所有出入库记录，按时间倒序排列
-    records = InventoryRecord.query.order_by(InventoryRecord.record_date.desc()).all()
+    # 为日志页面添加分页
+    page = request.args.get('page', 1, type=int)
+    per_page = 20
+    
+    # 获取所有出入库记录，按时间倒序排列，使用joinedload预加载关联的水表数据，避免N+1查询
+    records = InventoryRecord.query.options(
+        db.joinedload(InventoryRecord.water_meter)
+    ).order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
     
     # 准备日志数据
     log_data = []
-    for record in records:
+    for record in records.items:
         log_data.append({
             'id': record.id,
             'model': record.water_meter.model,
@@ -1301,7 +1326,7 @@ def inventory_log():
             'notes': record.notes
         })
     
-    return render_template('inventory_log.html', records=log_data)
+    return render_template('inventory_log.html', records=log_data, pagination=records)
 
 
 @app.route('/get_warehouses')
@@ -1513,15 +1538,10 @@ def get_config(key, default_value=None):
         str or any: 配置值，如果配置不存在则返回默认值
         
     Notes:
-        - 该函数会清除会话缓存，确保获取到最新的配置数据
         - 配置值从Config表中查询
     """
-    # 清除会话缓存，确保获取最新数据
-    db.session.expire_all()
     config = Config.query.filter_by(key=key).first()
-    if config:
-        return config.value
-    return default_value
+    return config.value if config else default_value
 
 def get_config_list(key, default_list=None):
     """获取配置列表，按逗号分隔
