@@ -10,6 +10,43 @@
             </h4>
         </div>
         <div class="card-body p-5">
+            <!-- 筛选表单 -->
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>筛选条件
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('inventory_log') }}">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="notes" class="form-label fw-bold">
+                                        <i class="fas fa-sticky-note me-2 text-primary"></i>
+                                        备注搜索
+                                    </label>
+                                    <input type="text" class="form-control shadow-sm" id="notes" name="notes" 
+                                           placeholder="输入备注关键词进行模糊查询" value="{{ request.args.get('notes', '') }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="mb-3 w-100">
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary shadow-sm w-100">
+                                            <i class="fas fa-search me-2"></i>查询
+                                        </button>
+                                        <a href="{{ url_for('inventory_log') }}" class="btn btn-outline-secondary shadow-sm w-100">
+                                            <i class="fas fa-redo-alt me-2"></i>重置
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
             <!-- 结果统计 -->
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5>
@@ -77,14 +114,14 @@
                     <ul class="pagination">
                         <!-- 首页 -->
                         <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=1) }}" aria-label="First">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=1, notes=request.args.get('notes', '')) }}" aria-label="First">
                                 <span aria-hidden="true">&laquo;&laquo;</span>
                             </a>
                         </li>
                         
                         <!-- 上一页 -->
                         <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.prev_num) }}" aria-label="Previous">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.prev_num, notes=request.args.get('notes', '')) }}" aria-label="Previous">
                                 <span aria-hidden="true">&laquo;</span>
                             </a>
                         </li>
@@ -96,7 +133,7 @@
                         <!-- 显示第一页 -->
                         {% if start_page > 1 %}
                         <li class="page-item">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=1) }}">1</a>
+                            <a class="page-link" href="{{ url_for('inventory_log', page=1, notes=request.args.get('notes', '')) }}">1</a>
                         </li>
                         {% if start_page > 2 %}
                         <li class="page-item disabled">
@@ -108,7 +145,7 @@
                         <!-- 显示中间页码 -->
                         {% for page_num in range(start_page, end_page + 1) %}
                         <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=page_num) }}">{{ page_num }}</a>
+                            <a class="page-link" href="{{ url_for('inventory_log', page=page_num, notes=request.args.get('notes', '')) }}">{{ page_num }}</a>
                         </li>
                         {% endfor %}
                         
@@ -120,20 +157,20 @@
                         </li>
                         {% endif %}
                         <li class="page-item">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages) }}">{{ pagination.pages }}</a>
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages, notes=request.args.get('notes', '')) }}">{{ pagination.pages }}</a>
                         </li>
                         {% endif %}
                         
                         <!-- 下一页 -->
                         <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.next_num) }}" aria-label="Next">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.next_num, notes=request.args.get('notes', '')) }}" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         
                         <!-- 末页 -->
                         <li class="page-item {% if pagination.page == pagination.pages %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages) }}" aria-label="Last">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages, notes=request.args.get('notes', '')) }}" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>

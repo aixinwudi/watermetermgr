@@ -1028,32 +1028,34 @@ def out_inventory():
     warehouse = request.args.get('warehouse', '').strip()
     export = request.args.get('export', '').strip()
     
-    # 构建查询
-    query = WaterMeter.query
+    # 构建查询：直接查询出库记录，关联水表信息
+    query = InventoryRecord.query.options(
+        db.joinedload(InventoryRecord.water_meter)
+    ).filter(InventoryRecord.type == 'out')
     
-    # 添加筛选条件
+    # 添加筛选条件，通过关联的水表表
     if model:
-        query = query.filter_by(model=model)
+        query = query.filter(InventoryRecord.water_meter.has(model=model))
     if operator:
-        query = query.filter_by(operator=operator)
+        query = query.filter(InventoryRecord.water_meter.has(operator=operator))
     if diameter:
-        query = query.filter_by(diameter=diameter)
+        query = query.filter(InventoryRecord.water_meter.has(diameter=diameter))
     if warehouse:
-        query = query.filter_by(warehouse=warehouse)
+        query = query.filter(InventoryRecord.water_meter.has(warehouse=warehouse))
+    
+    # 按出库时间倒序排列
+    query = query.order_by(InventoryRecord.record_date.desc())
     
     # 为列表页面添加分页，导出时不使用分页
     page = request.args.get('page', 1, type=int)
     per_page = 20
     
-    # 筛选库存等于0的记录
-    query = query.filter(WaterMeter.quantity == 0)
-    
     if export == 'excel':
         # 导出时获取所有数据
-        meters = query.all()
+        records = query.all()
     else:
         # 列表页面使用分页
-        meters = query.paginate(page=page, per_page=per_page)
+        records = query.paginate(page=page, per_page=per_page)
     
     # 导出Excel功能
     if export == 'excel':
@@ -1062,12 +1064,15 @@ def out_inventory():
         
         # 准备数据
         data = {
-            '型号': [meter.model for meter in meters],
-            '运营商': [meter.operator for meter in meters],
-            '口径': [meter.diameter for meter in meters],
-            '库房': [meter.warehouse for meter in meters],
-            '入库日期': [meter.created_at.strftime('%Y-%m-%d %H:%M:%S') for meter in meters],
-            '库存状态': ['已出库' for meter in meters]
+            '型号': [record.water_meter.model for record in records],
+            '运营商': [record.water_meter.operator for record in records],
+            '口径': [record.water_meter.diameter for record in records],
+            '库房': [record.water_meter.warehouse for record in records],
+            '出库日期': [record.record_date.strftime('%Y-%m-%d %H:%M:%S') for record in records],
+            '出库数量': [record.quantity for record in records],
+            '金额': [record.amount for record in records],
+            '备注': [record.notes if record.notes else '' for record in records],
+            '操作员': [record.operator for record in records]
         }
         
         # 创建DataFrame
@@ -1076,14 +1081,14 @@ def out_inventory():
         # 创建Excel文件
         output = io.BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
-            df.to_excel(writer, index=False, sheet_name='已出库水表')
+            df.to_excel(writer, index=False, sheet_name='已出库记录')
         
         output.seek(0)
         
         # 设置响应头，不设置超时
         return send_file(output, 
                         as_attachment=True, 
-                        download_name='已出库水表清单.xlsx', 
+                        download_name='已出库记录清单.xlsx', 
                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     
     # 获取筛选选项
@@ -1097,7 +1102,7 @@ def out_inventory():
     warehouses = get_config_list('warehouses', ['大库房', '小库房'])
     
     return render_template('out_inventory.html', 
-                          meters=meters, 
+                          records=records, 
                           models=models, 
                           operators=operators, 
                           diameters=diameters, 
@@ -1326,16 +1331,26 @@ def inventory_log():
                 flash(f'成功撤回{record.type}库记录，数量：{record.quantity}', 'success')
             except Exception as e:
                 flash(f'撤回失败：{str(e)}', 'danger')
-            return redirect(url_for('inventory_log'))
+            return redirect(url_for('inventory_log', **request.args))
+    
+    # 获取筛选参数
+    notes_search = request.args.get('notes', '').strip()
     
     # 为日志页面添加分页
     page = request.args.get('page', 1, type=int)
     per_page = 20
     
-    # 获取所有出入库记录，按时间倒序排列，使用joinedload预加载关联的水表数据，避免N+1查询
-    records = InventoryRecord.query.options(
+    # 构建查询，使用joinedload预加载关联的水表数据，避免N+1查询
+    query = InventoryRecord.query.options(
         db.joinedload(InventoryRecord.water_meter)
-    ).order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
+    )
+    
+    # 添加备注模糊搜索条件
+    if notes_search:
+        query = query.filter(InventoryRecord.notes.like(f'%{notes_search}%'))
+    
+    # 按时间倒序排列
+    records = query.order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
     
     # 准备日志数据
     log_data = []
