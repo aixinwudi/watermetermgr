@@ -93,9 +93,9 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5>
                     <i class="fas fa-list-alt me-2 text-primary"></i>
-                    查询结果 (共 {{ meters.total }} 条记录)
+                    查询结果 (共 {{ records.total }} 条记录)
                 </h5>
-                {% if meters.items %}
+                {% if records.items %}
                 <a href="{{ url_for('out_inventory', export='excel', model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" 
                    class="btn btn-success shadow-sm">
                     <i class="fas fa-file-excel me-2"></i>导出Excel
@@ -104,7 +104,7 @@
             </div>
 
             <!-- 表格结果 -->
-            {% if meters %}
+            {% if records %}
                 <div class="table-responsive">
                     <table class="table table-hover shadow-sm">
                         <thead class="thead-dark">
@@ -113,21 +113,25 @@
                                 <th>运营商</th>
                                 <th>口径</th>
                                 <th>库房</th>
-                                <th>入库日期</th>
-                                <th>库存状态</th>
+                                <th>出库日期</th>
+                                <th>出库数量</th>
+                                <th>金额</th>
+                                <th>备注</th>
+                                <th>操作员</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for meter in (meters.items if meters.items else meters) %}
+                            {% for record in (records.items if records.items else records) %}
                             <tr>
-                                <td>{{ meter.model }}</td>
-                                <td>{{ meter.operator }}</td>
-                                <td>{{ meter.diameter }}</td>
-                                <td>{{ meter.warehouse }}</td>
-                                <td>{{ meter.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                                <td>
-                                    <span class="badge bg-danger">已出库</span>
-                                </td>
+                                <td>{{ record.water_meter.model }}</td>
+                                <td>{{ record.water_meter.operator }}</td>
+                                <td>{{ record.water_meter.diameter }}</td>
+                                <td>{{ record.water_meter.warehouse }}</td>
+                                <td>{{ record.record_date.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                <td>{{ record.quantity }}</td>
+                                <td>{{ record.amount if record.amount else '-' }}</td>
+                                <td>{{ record.notes if record.notes else '-' }}</td>
+                                <td>{{ record.operator }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -135,27 +139,27 @@
                 </div>
                 
                 <!-- 分页导航 -->
-                {% if meters.total > 0 %}
+                {% if records.total > 0 %}
                 <div class="mt-4 d-flex justify-content-center">
                     <nav aria-label="Page navigation">
                         <ul class="pagination">
                             <!-- 首页 -->
-                            <li class="page-item {% if meters.page == 1 %}disabled{% endif %}">
+                            <li class="page-item {% if records.page == 1 %}disabled{% endif %}">
                                 <a class="page-link" href="{{ url_for('out_inventory', page=1, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="First">
                                     <span aria-hidden="true">&laquo;&laquo;</span>
                                 </a>
                             </li>
                             
                             <!-- 上一页 -->
-                            <li class="page-item {% if not meters.has_prev %}disabled{% endif %}">
-                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.prev_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Previous">
+                            <li class="page-item {% if not records.has_prev %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=records.prev_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Previous">
                                     <span aria-hidden="true">&laquo;</span>
                                 </a>
                             </li>
                             
                             <!-- 页码列表 -->
-                            {% set start_page = 1 if (meters.page - 2) < 1 else (meters.page - 2) %}
-                            {% set end_page = meters.pages if (meters.page + 2) > meters.pages else (meters.page + 2) %}
+                            {% set start_page = 1 if (records.page - 2) < 1 else (records.page - 2) %}
+                            {% set end_page = records.pages if (records.page + 2) > records.pages else (records.page + 2) %}
                             
                             <!-- 显示第一页 -->
                             {% if start_page > 1 %}
@@ -171,33 +175,33 @@
                             
                             <!-- 显示中间页码 -->
                             {% for page_num in range(start_page, end_page + 1) %}
-                            <li class="page-item {% if page_num == meters.page %}active{% endif %}">
+                            <li class="page-item {% if page_num == records.page %}active{% endif %}">
                                 <a class="page-link" href="{{ url_for('out_inventory', page=page_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">{{ page_num }}</a>
                             </li>
                             {% endfor %}
                             
                             <!-- 显示最后一页 -->
-                            {% if end_page < meters.pages %}
-                            {% if end_page < meters.pages - 1 %}
+                            {% if end_page < records.pages %}
+                            {% if end_page < records.pages - 1 %}
                             <li class="page-item disabled">
                                 <span class="page-link">...</span>
                             </li>
                             {% endif %}
                             <li class="page-item">
-                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">{{ meters.pages }}</a>
+                                <a class="page-link" href="{{ url_for('out_inventory', page=records.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">{{ records.pages }}</a>
                             </li>
                             {% endif %}
                             
                             <!-- 下一页 -->
-                            <li class="page-item {% if not meters.has_next %}disabled{% endif %}">
-                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.next_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Next">
+                            <li class="page-item {% if not records.has_next %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=records.next_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Next">
                                     <span aria-hidden="true">&raquo;</span>
                                 </a>
                             </li>
                             
                             <!-- 末页 -->
-                            <li class="page-item {% if meters.page == meters.pages %}disabled{% endif %}">
-                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Last">
+                            <li class="page-item {% if records.page == records.pages %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=records.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Last">
                                     <span aria-hidden="true">&raquo;&raquo;</span>
                                 </a>
                             </li>
