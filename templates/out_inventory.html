@@ -135,10 +135,17 @@
                 </div>
                 
                 <!-- 分页导航 -->
-                {% if meters.has_next or meters.has_prev %}
+                {% if meters.total > 0 %}
                 <div class="mt-4 d-flex justify-content-center">
                     <nav aria-label="Page navigation">
                         <ul class="pagination">
+                            <!-- 首页 -->
+                            <li class="page-item {% if meters.page == 1 %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=1, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="First">
+                                    <span aria-hidden="true">&laquo;&laquo;</span>
+                                </a>
+                            </li>
+                            
                             <!-- 上一页 -->
                             <li class="page-item {% if not meters.has_prev %}disabled{% endif %}">
                                 <a class="page-link" href="{{ url_for('out_inventory', page=meters.prev_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Previous">
@@ -146,15 +153,52 @@
                                 </a>
                             </li>
                             
-                            <!-- 当前页 -->
-                            <li class="page-item active">
-                                <span class="page-link">{{ meters.page }}</span>
+                            <!-- 页码列表 -->
+                            {% set start_page = 1 if (meters.page - 2) < 1 else (meters.page - 2) %}
+                            {% set end_page = meters.pages if (meters.page + 2) > meters.pages else (meters.page + 2) %}
+                            
+                            <!-- 显示第一页 -->
+                            {% if start_page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=1, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">1</a>
                             </li>
+                            {% if start_page > 2 %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                            {% endif %}
+                            
+                            <!-- 显示中间页码 -->
+                            {% for page_num in range(start_page, end_page + 1) %}
+                            <li class="page-item {% if page_num == meters.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=page_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">{{ page_num }}</a>
+                            </li>
+                            {% endfor %}
+                            
+                            <!-- 显示最后一页 -->
+                            {% if end_page < meters.pages %}
+                            {% if end_page < meters.pages - 1 %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}">{{ meters.pages }}</a>
+                            </li>
+                            {% endif %}
                             
                             <!-- 下一页 -->
                             <li class="page-item {% if not meters.has_next %}disabled{% endif %}">
                                 <a class="page-link" href="{{ url_for('out_inventory', page=meters.next_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Next">
                                     <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            
+                            <!-- 末页 -->
+                            <li class="page-item {% if meters.page == meters.pages %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.pages, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Last">
+                                    <span aria-hidden="true">&raquo;&raquo;</span>
                                 </a>
                             </li>
                         </ul>

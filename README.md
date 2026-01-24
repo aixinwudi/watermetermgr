@@ -304,5 +304,5 @@ SQLALCHEMY_DATABASE_URI = 'sqlite:///../instance/water_meter.db'
 
 ---
 
-**版本**：v1.2
+**版本**：v1.2.1
 **更新日期**：2026-01-24
