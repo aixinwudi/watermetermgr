@@ -71,10 +71,17 @@
             </div>
             
             <!-- 分页导航 -->
-            {% if pagination.has_next or pagination.has_prev %}
+            {% if pagination.total > 0 %}
             <div class="mt-4 d-flex justify-content-center">
                 <nav aria-label="Page navigation">
                     <ul class="pagination">
+                        <!-- 首页 -->
+                        <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=1) }}" aria-label="First">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                            </a>
+                        </li>
+                        
                         <!-- 上一页 -->
                         <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
                             <a class="page-link" href="{{ url_for('inventory_log', page=pagination.prev_num) }}" aria-label="Previous">
@@ -82,15 +89,52 @@
                             </a>
                         </li>
                         
-                        <!-- 当前页 -->
-                        <li class="page-item active">
-                            <span class="page-link">{{ pagination.page }}</span>
+                        <!-- 页码列表 -->
+                            {% set start_page = 1 if (pagination.page - 2) < 1 else (pagination.page - 2) %}
+                            {% set end_page = pagination.pages if (pagination.page + 2) > pagination.pages else (pagination.page + 2) %}
+                        
+                        <!-- 显示第一页 -->
+                        {% if start_page > 1 %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=1) }}">1</a>
                         </li>
+                        {% if start_page > 2 %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                        {% endif %}
+                        {% endif %}
+                        
+                        <!-- 显示中间页码 -->
+                        {% for page_num in range(start_page, end_page + 1) %}
+                        <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                        {% endfor %}
+                        
+                        <!-- 显示最后一页 -->
+                        {% if end_page < pagination.pages %}
+                        {% if end_page < pagination.pages - 1 %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                        {% endif %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages) }}">{{ pagination.pages }}</a>
+                        </li>
+                        {% endif %}
                         
                         <!-- 下一页 -->
                         <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
                             <a class="page-link" href="{{ url_for('inventory_log', page=pagination.next_num) }}" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        
+                        <!-- 末页 -->
+                        <li class="page-item {% if pagination.page == pagination.pages %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('inventory_log', page=pagination.pages) }}" aria-label="Last">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
                     </ul>
