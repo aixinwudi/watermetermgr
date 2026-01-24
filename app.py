@@ -54,4 +54,4 @@ if __name__ == '__main__':
             db.session.commit()
             print("默认管理员账户已创建: 用户名='admin', 密码='admin123'")
     # 运行应用
-    app.run(host='0.0.0.0', port=4567, debug=True)
+    app.run(host='0.0.0.0', port=4567, debug=False)
