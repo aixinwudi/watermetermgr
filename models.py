@@ -4,7 +4,8 @@
 """
 
 from app import db
-from datetime import datetime
+from datetime import datetime, date, time
+from sqlalchemy import DECIMAL
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 
@@ -16,8 +17,8 @@ class Config(db.Model):
     key = db.Column(db.String(50), unique=True, nullable=False, comment='配置键')
     value = db.Column(db.String(200), nullable=False, comment='配置值')
     description = db.Column(db.String(200), comment='配置描述')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建时间')
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新时间')
+    created_at = db.Column(db.DateTime, default=datetime.now, comment='创建时间')
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now, comment='更新时间')
 
 class WaterMeter(db.Model):
     """水表信息模型"""
@@ -29,8 +30,8 @@ class WaterMeter(db.Model):
     diameter = db.Column(db.String(20), nullable=False, index=True, comment='口径')
     warehouse = db.Column(db.String(20), nullable=False, index=True, comment='库房')
     quantity = db.Column(db.Integer, nullable=False, default=0, index=True, comment='库存数量')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建日期')
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新日期')
+    created_at = db.Column(db.DateTime, default=datetime.now, comment='创建日期')
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now, comment='更新日期')
     
     # 关系定义
     records = db.relationship('InventoryRecord', backref='water_meter', lazy=True)
@@ -46,9 +47,10 @@ class InventoryRecord(db.Model):
     water_meter_id = db.Column(db.Integer, db.ForeignKey('water_meter.id'), nullable=False, index=True, comment='水表记录ID')
     type = db.Column(db.String(10), nullable=False, index=True, comment='记录类型：in=入库，out=出库')
     quantity = db.Column(db.Integer, nullable=False, comment='数量')
-    record_date = db.Column(db.DateTime, default=datetime.utcnow, index=True, comment='记录日期')
+    record_date = db.Column(db.DateTime, default=datetime.now, index=True, comment='记录日期')
     operator = db.Column(db.String(50), nullable=False, comment='操作员')
     notes = db.Column(db.Text, comment='备注')
+    amount = db.Column(DECIMAL(10, 2), nullable=True, default=None, comment='金额')
     
     def __repr__(self):
         return f'<InventoryRecord {self.id} - {self.type} - {self.quantity} - {self.operator}>'
@@ -61,8 +63,8 @@ class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='用户ID')
     username = db.Column(db.String(50), unique=True, nullable=False, comment='用户名')
     password_hash = db.Column(db.String(128), nullable=False, comment='密码哈希')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建时间')
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新时间')
+    created_at = db.Column(db.DateTime, default=datetime.now, comment='创建时间')
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now, comment='更新时间')
     
     # 密码属性，用于设置密码时自动生成哈希
     @property

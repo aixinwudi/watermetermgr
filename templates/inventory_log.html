@@ -29,6 +29,7 @@
                             <th>操作员</th>
                             <th>操作类型</th>
                             <th>数量</th>
+                            <th>金额</th>
                             <th>操作时间</th>
                             <th>备注</th>
                             <th>操作</th>
@@ -48,6 +49,7 @@
                                 </span>
                             </td>
                             <td>{{ record.quantity }}</td>
+                            <td>{{ record.amount if record.amount else '-' }}</td>
                             <td>{{ record.record_date }}</td>
                             <td>{{ record.notes or '-' }}</td>
                             <td>
@@ -61,7 +63,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="10" class="text-center text-muted">暂无出入库记录</td>
+                            <td colspan="11" class="text-center text-muted">暂无出入库记录</td>
                         </tr>
                         {% endfor %}
                     </tbody>
