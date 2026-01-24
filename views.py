@@ -263,6 +263,11 @@ def single_in():
             flash(f"入库数量必须大于0", 'danger')
             return redirect(url_for('single_in'))
         
+        # 获取备注字段
+        notes = request.form.get('notes', '').strip() or None
+        if notes == '':
+            notes = None
+        
         # 检查是否已存在相同属性的水表记录（型号、口径、库房相同即为同一产品）
         existing_meter = WaterMeter.query.filter_by(
             model=model,
@@ -293,7 +298,8 @@ def single_in():
             type='in',
             quantity=quantity,
             operator=current_user.username,
-            notes='批量入库'
+            notes=notes,
+            amount=None
         )
         
         # 保存到数据库
@@ -369,6 +375,25 @@ def single_out():
             flash(f"出库数量必须大于0", 'danger')
             return redirect(url_for('single_out'))
         
+        # 获取并验证金额字段
+        amount = request.form.get('amount')
+        if amount:
+            try:
+                amount = float(amount)
+                if amount < 0:
+                    flash(f"金额不能为负数", 'danger')
+                    return redirect(url_for('single_out'))
+            except ValueError:
+                flash(f"金额必须是有效的数字", 'danger')
+                return redirect(url_for('single_out'))
+        else:
+            amount = None
+        
+        # 获取备注字段
+        notes = request.form.get('notes', '').strip() or None
+        if notes == '':
+            notes = None
+        
         # 查找对应的水表记录（型号、口径、库房相同即为同一产品）
         meter = WaterMeter.query.filter_by(
             model=model,
@@ -394,7 +419,8 @@ def single_out():
             type='out',
             quantity=quantity,
             operator=current_user.username,
-            notes='批量出库'
+            notes=notes,
+            amount=amount
         )
         
         # 保存到数据库
@@ -1322,6 +1348,7 @@ def inventory_log():
             'operator': record.operator,
             'type': '入库' if record.type == 'in' else '出库',
             'quantity': record.quantity,
+            'amount': record.amount,
             'record_date': record.record_date.strftime('%Y-%m-%d %H:%M:%S'),
             'notes': record.notes
         })
