@@ -47,10 +47,11 @@ class InventoryRecord(db.Model):
     type = db.Column(db.String(10), nullable=False, comment='记录类型：in=入库，out=出库')
     quantity = db.Column(db.Integer, nullable=False, comment='数量')
     record_date = db.Column(db.DateTime, default=datetime.utcnow, comment='记录日期')
+    operator = db.Column(db.String(50), nullable=False, comment='操作员')
     notes = db.Column(db.Text, comment='备注')
     
     def __repr__(self):
-        return f'<InventoryRecord {self.id} - {self.type} - {self.quantity}>'
+        return f'<InventoryRecord {self.id} - {self.type} - {self.quantity} - {self.operator}>'
 
 
 class User(db.Model, UserMixin):
@@ -60,7 +61,6 @@ class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='用户ID')
     username = db.Column(db.String(50), unique=True, nullable=False, comment='用户名')
     password_hash = db.Column(db.String(128), nullable=False, comment='密码哈希')
-    role = db.Column(db.String(20), nullable=False, default='user', comment='角色：admin或user')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建时间')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新时间')
     
@@ -77,9 +77,5 @@ class User(db.Model, UserMixin):
     def verify_password(self, password):
         return check_password_hash(self.password_hash, password)
     
-    # 检查是否为管理员
-    def is_admin(self):
-        return self.role == 'admin'
-    
     def __repr__(self):
-        return f'<User {self.username} - {self.role}>'
+        return f'<User {self.username}>'

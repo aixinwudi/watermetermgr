@@ -44,28 +44,30 @@
 {% if configs %}
     <div class="mt-5">
         <h3>所有配置项</h3>
-        <table class="table table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>配置键</th>
-                    <th>配置值</th>
-                    <th>描述</th>
-                    <th>更新时间</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for config in configs %}
-                <tr>
-                    <td>{{ config.id }}</td>
-                    <td>{{ config.key }}</td>
-                    <td>{{ config.value }}</td>
-                    <td>{{ config.description }}</td>
-                    <td>{{ config.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>配置键</th>
+                        <th>配置值</th>
+                        <th>描述</th>
+                        <th>更新时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for config in configs %}
+                    <tr>
+                        <td>{{ config.id }}</td>
+                        <td>{{ config.key }}</td>
+                        <td>{{ config.value }}</td>
+                        <td>{{ config.description }}</td>
+                        <td>{{ config.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 {% endif %}
 {% endblock %}

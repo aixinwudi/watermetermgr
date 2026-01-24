@@ -62,11 +62,7 @@ def logout():
 @app.route('/users')
 @login_required
 def users():
-    """用户列表（仅管理员可见）"""
-    if not current_user.is_admin():
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('index'))
-    
+    """用户列表"""
     # 获取所有用户
     users = User.query.all()
     return render_template('users.html', users=users)
@@ -75,17 +71,12 @@ def users():
 @app.route('/users/add', methods=['GET', 'POST'])
 @login_required
 def add_user():
-    """添加新用户（仅管理员可见）"""
-    if not current_user.is_admin():
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('index'))
-    
+    """添加新用户"""
     if request.method == 'POST':
         # 获取用户输入
         username = request.form['username'].strip()
         password = request.form['password']
         password_confirm = request.form['password_confirm']
-        role = request.form['role']
         
         # 验证输入
         if not username or not password or not password_confirm:
@@ -104,8 +95,7 @@ def add_user():
         # 创建新用户
         user = User(
             username=username,
-            password=password,
-            role=role
+            password=password
         )
         
         # 保存到数据库
@@ -121,11 +111,7 @@ def add_user():
 @app.route('/users/<int:user_id>/change_password', methods=['GET', 'POST'])
 @login_required
 def change_password(user_id):
-    """修改用户密码（仅管理员可见）"""
-    if not current_user.is_admin():
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('index'))
-    
+    """修改用户密码"""
     # 获取用户
     user = User.query.get_or_404(user_id)
     
@@ -156,11 +142,7 @@ def change_password(user_id):
 @app.route('/users/<int:user_id>/delete', methods=['POST'])
 @login_required
 def delete_user(user_id):
-    """删除用户（仅管理员可见）"""
-    if not current_user.is_admin():
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('index'))
-    
+    """删除用户"""
     # 获取用户
     user = User.query.get_or_404(user_id)
     
@@ -225,8 +207,8 @@ def single_in():
     allowed_models = get_config_list('models', ['NB', '4G', '蓝牙'])
     # 从配置中获取运营商列表
     allowed_operators = get_config_list('operators', ['移动', '电信', '联通'])
-    # 从配置中获取库房列表
-    warehouses = get_config_list('warehouses', ['大库房', '小库房'])
+    # 获取带有库存数量的库房列表
+    warehouses = get_warehouse_with_quantity()
     # 从配置中获取口径列表
     diameters = get_config_list('diameters', ['DN15', 'DN20', 'DN25'])
     
@@ -266,8 +248,9 @@ def single_in():
             return redirect(url_for('single_in'))
         
         # 验证库房是否允许
-        if warehouse not in warehouses:
-            flash(f"无效的库房，只能选择：{', '.join(warehouses)}", 'danger')
+        warehouse_names = [w['name'] for w in warehouses]
+        if warehouse not in warehouse_names:
+            flash(f"无效的库房，只能选择：{', '.join(warehouse_names)}", 'danger')
             return redirect(url_for('single_in'))
         
         # 验证口径是否允许
@@ -280,10 +263,9 @@ def single_in():
             flash(f"入库数量必须大于0", 'danger')
             return redirect(url_for('single_in'))
         
-        # 检查是否已存在相同属性的水表记录
+        # 检查是否已存在相同属性的水表记录（型号、口径、库房相同即为同一产品）
         existing_meter = WaterMeter.query.filter_by(
             model=model,
-            operator=operator,
             diameter=diameter,
             warehouse=warehouse
         ).first()
@@ -310,6 +292,7 @@ def single_in():
             water_meter_id=meter_obj.id,
             type='in',
             quantity=quantity,
+            operator=current_user.username,
             notes='批量入库'
         )
         
@@ -330,8 +313,8 @@ def single_out():
     allowed_models = get_config_list('models', ['NB', '4G', '蓝牙'])
     # 从配置中获取运营商列表
     allowed_operators = get_config_list('operators', ['移动', '电信', '联通'])
-    # 从配置中获取库房列表
-    warehouses = get_config_list('warehouses', ['大库房', '小库房'])
+    # 获取带有库存数量的库房列表
+    warehouses = get_warehouse_with_quantity()
     # 从配置中获取口径列表
     diameters = get_config_list('diameters', ['DN15', 'DN20', 'DN25'])
     
@@ -371,8 +354,9 @@ def single_out():
             return redirect(url_for('single_out'))
         
         # 验证库房是否允许
-        if warehouse not in warehouses:
-            flash(f"无效的库房，只能选择：{', '.join(warehouses)}", 'danger')
+        warehouse_names = [w['name'] for w in warehouses]
+        if warehouse not in warehouse_names:
+            flash(f"无效的库房，只能选择：{', '.join(warehouse_names)}", 'danger')
             return redirect(url_for('single_out'))
         
         # 验证口径是否允许
@@ -385,10 +369,9 @@ def single_out():
             flash(f"出库数量必须大于0", 'danger')
             return redirect(url_for('single_out'))
         
-        # 查找对应的水表记录
+        # 查找对应的水表记录（型号、口径、库房相同即为同一产品）
         meter = WaterMeter.query.filter_by(
             model=model,
-            operator=operator,
             diameter=diameter,
             warehouse=warehouse
         ).first()
@@ -410,6 +393,7 @@ def single_out():
             water_meter_id=meter.id,
             type='out',
             quantity=quantity,
+            operator=current_user.username,
             notes='批量出库'
         )
         
@@ -576,10 +560,9 @@ def batch_in_confirm():
                     warehouse = item['warehouse']
                     quantity = item['quantity']
                     
-                    # 查找是否已存在相同属性的水表记录
+                    # 查找是否已存在相同属性的水表记录（型号、口径、库房相同即为同一产品）
                     existing_meter = WaterMeter.query.filter_by(
                         model=model,
-                        operator=operator,
                         diameter=diameter,
                         warehouse=warehouse
                     ).first()
@@ -606,6 +589,7 @@ def batch_in_confirm():
                         water_meter_id=meter_obj.id,
                         type='in',
                         quantity=quantity,
+                        operator=current_user.username,
                         notes='Excel批量入库'
                     )
                     
@@ -695,10 +679,9 @@ def batch_out():
                         # 验证数据
                         errors = []
                         
-                        # 查找对应的水表记录
+                        # 查找对应的水表记录（型号、口径、库房相同即为同一产品）
                         meter = WaterMeter.query.filter_by(
                             model=model,
-                            operator=operator,
                             diameter=diameter,
                             warehouse=warehouse
                         ).first()
@@ -785,10 +768,9 @@ def batch_out_confirm():
                     warehouse = item['warehouse']
                     quantity = item['quantity']
                     
-                    # 查找对应的水表记录
+                    # 查找对应的水表记录（型号、口径、库房相同即为同一产品）
                     meter = WaterMeter.query.filter_by(
                         model=model,
-                        operator=operator,
                         diameter=diameter,
                         warehouse=warehouse
                     ).first()
@@ -802,6 +784,7 @@ def batch_out_confirm():
                             water_meter_id=meter.id,
                             type='out',
                             quantity=quantity,
+                            operator=current_user.username,
                             notes='Excel批量出库'
                         )
                         
@@ -860,10 +843,9 @@ def inventory():
                         warehouse = str(row['库房']).strip()
                         quantity = int(row['数量']) if pd.notna(row['数量']) else 0
                         
-                        # 查找是否已存在相同属性的水表记录
+                        # 查找是否已存在相同属性的水表记录（型号、口径、库房相同即为同一产品）
                         existing_meter = WaterMeter.query.filter_by(
                             model=model,
-                            operator=operator,
                             diameter=diameter,
                             warehouse=warehouse
                         ).first()
@@ -889,6 +871,7 @@ def inventory():
                                 water_meter_id=new_meter.id,
                                 type='in',
                                 quantity=quantity,
+                                operator=current_user.username,
                                 notes='Excel批量导入'
                             )
                             db.session.add(record)
@@ -1265,6 +1248,98 @@ def download_in_template():
     # 发送文件
     return send_file(output, as_attachment=True, download_name='水表入库模板.xlsx', mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
+@app.route('/inventory_log', methods=['GET', 'POST'])
+@login_required
+def inventory_log():
+    """出入库日志管理，支持撤回操作"""
+    # 处理撤回操作
+    if request.method == 'POST':
+        record_id = request.form.get('record_id')
+        if record_id:
+            try:
+                # 查找要撤回的记录
+                record = InventoryRecord.query.get_or_404(record_id)
+                
+                # 查找对应的水表记录
+                meter = WaterMeter.query.get_or_404(record.water_meter_id)
+                
+                # 根据记录类型进行撤回操作
+                if record.type == 'in':
+                    # 入库记录撤回，减少库存
+                    meter.quantity -= record.quantity
+                    # 如果库存为负数，设置为0
+                    if meter.quantity < 0:
+                        meter.quantity = 0
+                elif record.type == 'out':
+                    # 出库记录撤回，增加库存
+                    meter.quantity += record.quantity
+                
+                # 删除出入库记录
+                db.session.delete(record)
+                db.session.commit()
+                
+                flash(f'成功撤回{record.type}库记录，数量：{record.quantity}', 'success')
+            except Exception as e:
+                flash(f'撤回失败：{str(e)}', 'danger')
+            return redirect(url_for('inventory_log'))
+    
+    # 获取所有出入库记录，按时间倒序排列
+    records = InventoryRecord.query.order_by(InventoryRecord.record_date.desc()).all()
+    
+    # 准备日志数据
+    log_data = []
+    for record in records:
+        log_data.append({
+            'id': record.id,
+            'model': record.water_meter.model,
+            'diameter': record.water_meter.diameter,
+            'warehouse': record.water_meter.warehouse,
+            'operator': record.operator,
+            'type': '入库' if record.type == 'in' else '出库',
+            'quantity': record.quantity,
+            'record_date': record.record_date.strftime('%Y-%m-%d %H:%M:%S'),
+            'notes': record.notes
+        })
+    
+    return render_template('inventory_log.html', records=log_data)
+
+
+@app.route('/get_warehouses')
+@login_required
+def get_warehouses():
+    """根据型号和口径获取仓库库存数据"""
+    model = request.args.get('model', '')
+    diameter = request.args.get('diameter', '')
+    
+    # 验证参数
+    if not model or not diameter:
+        return jsonify({'warehouses': []})
+    
+    # 获取所有库房配置
+    all_warehouses = get_config_list('warehouses', ['大库房', '小库房'])
+    
+    # 准备结果列表
+    warehouse_data = []
+    
+    # 计算每个库房的库存数量
+    for warehouse in all_warehouses:
+        # 查询该库房中特定型号和口径的水表库存
+        meter = WaterMeter.query.filter_by(
+            model=model,
+            diameter=diameter,
+            warehouse=warehouse
+        ).first()
+        
+        # 如果存在记录，获取数量，否则数量为0
+        quantity = meter.quantity if meter else 0
+        warehouse_data.append({
+            'name': warehouse,
+            'quantity': quantity
+        })
+    
+    return jsonify({'warehouses': warehouse_data})
+
+
 @app.route('/download_out_template')
 @login_required
 def download_out_template():
@@ -1400,7 +1475,7 @@ def init_default_config():
     if not default_diameters:
         default_diameters = Config(
             key='diameters',
-            value='DN15,DN20,DN25',
+            value='DN15,DN20,DN25,DN40,DN50,DN80,DN100,DN125,RTU',
             description='口径列表，逗号分隔'
         )
         db.session.add(default_diameters)
@@ -1410,7 +1485,7 @@ def init_default_config():
     if not default_models:
         default_models = Config(
             key='models',
-            value='NB,4G,蓝牙',
+            value='NB物联网水表（一体）,NB物联网水表（分体）,NB物联网蓝牙水表（分体）,机械表,4G物联网水表（分体）,垂直螺翼水平冷水表,NB抄表终端,4G抄表终端,田间电动阀门,智能网关',
             description='水表型号列表，逗号分隔'
         )
         db.session.add(default_models)
@@ -1468,6 +1543,41 @@ def get_config_list(key, default_list=None):
     if value:
         return [item.strip() for item in value.split(',') if item.strip()]
     return default_list or []
+
+
+def get_warehouse_with_quantity(model=None, diameter=None):
+    """获取带有库存数量的库房列表
+    
+    Args:
+        model (str, optional): 水表型号
+        diameter (str, optional): 水表口径
+        
+    Returns:
+        list: 包含库房名称和库存数量的字典列表，格式为{'name': '库房名称', 'quantity': 库存数量}
+    """
+    # 获取所有库房配置
+    warehouses = get_config_list('warehouses', ['大库房', '小库房'])
+    
+    # 计算每个库房的库存数量
+    warehouse_quantity = []
+    for warehouse in warehouses:
+        # 构建查询条件
+        query = WaterMeter.query.filter_by(warehouse=warehouse)
+        
+        # 如果提供了型号和口径，添加到查询条件中
+        if model and diameter:
+            query = query.filter_by(model=model, diameter=diameter)
+        
+        # 查询该库房的库存数量
+        meter = query.first()
+        quantity = meter.quantity if meter else 0
+        
+        warehouse_quantity.append({
+            'name': warehouse,
+            'quantity': quantity
+        })
+    
+    return warehouse_quantity
 
 def format_diameter(diameter):
     """格式化口径值，确保数据的一致性

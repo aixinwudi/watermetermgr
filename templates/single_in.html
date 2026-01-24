@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}批量水表入库 - 水表出入库系统{% endblock %}
+{% block title %}手工入库 - 水表出入库系统{% endblock %}
 
 {% block content %}
     <div class="card shadow-lg rounded-4">
         <div class="card-header bg-primary text-white">
             <h4 class="mb-0">
-                <i class="fas fa-arrow-down me-2"></i>批量水表入库
+                <i class="fas fa-arrow-down me-2"></i>手工入库
             </h4>
         </div>
         <div class="card-body p-5">
@@ -42,29 +42,26 @@
                     </div>
                     <div class="col-md-6">
                         <div class="mb-3">
-                            <label for="warehouse" class="form-label fw-bold">
-                                <i class="fas fa-warehouse me-2 text-primary"></i>
-                                库房 <span class="text-danger">*</span>
+                            <label for="diameter" class="form-label fw-bold">
+                                <i class="fas fa-ruler-combined me-2 text-primary"></i>
+                                口径 <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select shadow-sm" id="warehouse" name="warehouse" required>
-                                <option value="">请选择库房</option>
-                                {% for warehouse in warehouses %}
-                                <option value="{{ warehouse }}">{{ warehouse }}</option>
+                            <select class="form-select shadow-sm" id="diameter" name="diameter" required onchange="loadWarehouses()">
+                                <option value="">请选择口径</option>
+                                {% for diameter in diameters %}
+                                <option value="{{ diameter }}">{{ diameter }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="mb-3">
-                            <label for="diameter" class="form-label fw-bold">
-                                <i class="fas fa-ruler-combined me-2 text-primary"></i>
-                                口径 <span class="text-danger">*</span>
+                            <label for="warehouse" class="form-label fw-bold">
+                                <i class="fas fa-warehouse me-2 text-primary"></i>
+                                库房 <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select shadow-sm" id="diameter" name="diameter" required>
-                                <option value="">请选择口径</option>
-                                {% for diameter in diameters %}
-                                <option value="{{ diameter }}">{{ diameter }}</option>
-                                {% endfor %}
+                            <select class="form-select shadow-sm" id="warehouse" name="warehouse" required>
+                                <option value="">请先选择口径</option>
                             </select>
                         </div>
                     </div>
@@ -92,4 +89,44 @@
             </form>
         </div>
     </div>
+
+    <script>
+        // 根据口径和型号动态加载仓库
+        function loadWarehouses() {
+            const model = document.getElementById('model').value;
+            const diameter = document.getElementById('diameter').value;
+            const warehouseSelect = document.getElementById('warehouse');
+            
+            // 清空仓库选项
+            warehouseSelect.innerHTML = '<option value="">加载中...</option>';
+            
+            if (!model || !diameter) {
+                warehouseSelect.innerHTML = '<option value="">请先选择型号和口径</option>';
+                return;
+            }
+            
+            // 发送AJAX请求获取仓库数据
+            fetch(`/get_warehouses?model=${encodeURIComponent(model)}&diameter=${encodeURIComponent(diameter)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.warehouses && data.warehouses.length > 0) {
+                        // 生成仓库选项
+                        let options = '<option value="">请选择库房</option>';
+                        data.warehouses.forEach(warehouse => {
+                            options += `<option value="${warehouse.name}">${warehouse.name}（${warehouse.quantity}块）</option>`;
+                        });
+                        warehouseSelect.innerHTML = options;
+                    } else {
+                        warehouseSelect.innerHTML = '<option value="">暂无可用库房</option>';
+                    }
+                })
+                .catch(error => {
+                    console.error('加载仓库失败:', error);
+                    warehouseSelect.innerHTML = '<option value="">加载仓库失败</option>';
+                });
+        }
+        
+        // 当型号变化时重新加载仓库
+        document.getElementById('model').addEventListener('change', loadWarehouses);
+    </script>
 {% endblock %}

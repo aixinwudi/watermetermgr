@@ -48,10 +48,10 @@ if __name__ == '__main__':
         from models import User
         admin = User.query.filter_by(username='admin').first()
         if not admin:
-            admin = User(username='admin', role='admin')
+            admin = User(username='admin')
             admin.password = 'admin123'  # 设置默认密码
             db.session.add(admin)
             db.session.commit()
             print("默认管理员账户已创建: 用户名='admin', 密码='admin123'")
     # 运行应用
-    app.run(host='0.0.0.0', port=4567, debug=False)
+    app.run(host='0.0.0.0', port=4567, debug=True)

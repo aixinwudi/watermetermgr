@@ -385,22 +385,18 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint in ['single_in', 'batch_in'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="fas fa-arrow-down me-1"></i>
-                            入库管理
+                            入库
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('single_in') }}">单个入库</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('single_in') }}">手工入库</a></li>
                             <li><a class="dropdown-item" href="{{ url_for('batch_in') }}">Excel批量入库</a></li>
                         </ul>
                     </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['single_out', 'batch_out'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'single_out' %}active{% endif %}" href="{{ url_for('single_out') }}">
                             <i class="fas fa-arrow-up me-1"></i>
-                            出库管理
+                            出库
                         </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('single_out') }}">单个出库</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('batch_out') }}">Excel批量出库</a></li>
-                        </ul>
                     </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint in ['inventory', 'out_inventory'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -413,19 +409,23 @@
                         </ul>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'inventory_log' %}active{% endif %}" href="{{ url_for('inventory_log') }}">
+                            <i class="fas fa-history me-1"></i>
+                            出入库日志
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'config' %}active{% endif %}" href="{{ url_for('config') }}">
                             <i class="fas fa-cog me-1"></i>
                             配置管理
                         </a>
                     </li>
-                    {% if current_user.is_admin() %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}">
                             <i class="fas fa-users-cog me-1"></i>
                             用户管理
                         </a>
                     </li>
-                    {% endif %}
                 </ul>
                 <ul class="navbar-nav">
                     <li class="nav-item dropdown">
@@ -437,7 +437,7 @@
                             <li>
                                 <a class="dropdown-item" href="#" disabled>
                                     <i class="fas fa-id-badge me-1"></i>
-                                    {{ '管理员' if current_user.is_admin() else '普通用户' }}
+                                    {{ current_user.username }}
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
