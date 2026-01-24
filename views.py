@@ -1331,16 +1331,26 @@ def inventory_log():
                 flash(f'成功撤回{record.type}库记录，数量：{record.quantity}', 'success')
             except Exception as e:
                 flash(f'撤回失败：{str(e)}', 'danger')
-            return redirect(url_for('inventory_log'))
+            return redirect(url_for('inventory_log', **request.args))
+    
+    # 获取筛选参数
+    notes_search = request.args.get('notes', '').strip()
     
     # 为日志页面添加分页
     page = request.args.get('page', 1, type=int)
     per_page = 20
     
-    # 获取所有出入库记录，按时间倒序排列，使用joinedload预加载关联的水表数据，避免N+1查询
-    records = InventoryRecord.query.options(
+    # 构建查询，使用joinedload预加载关联的水表数据，避免N+1查询
+    query = InventoryRecord.query.options(
         db.joinedload(InventoryRecord.water_meter)
-    ).order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
+    )
+    
+    # 添加备注模糊搜索条件
+    if notes_search:
+        query = query.filter(InventoryRecord.notes.like(f'%{notes_search}%'))
+    
+    # 按时间倒序排列
+    records = query.order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
     
     # 准备日志数据
     log_data = []
