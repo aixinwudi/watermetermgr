@@ -93,7 +93,7 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5>
                     <i class="fas fa-list-alt me-2 text-primary"></i>
-                    查询结果 (共 {{ meters|length }} 条记录)
+                    查询结果 (共 {% if meters|length %}{{ meters|length }}{% else %}{{ meters.total }}{% endif %} 条记录)
                 </h5>
                 {% if meters %}
                 <a href="{{ url_for('out_inventory', export='excel', model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" 
@@ -118,7 +118,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for meter in meters %}
+                            {% for meter in (meters.items if meters.items else meters) %}
                             <tr>
                                 <td>{{ meter.model }}</td>
                                 <td>{{ meter.operator }}</td>
@@ -133,6 +133,34 @@
                         </tbody>
                     </table>
                 </div>
+                
+                <!-- 分页导航 -->
+                {% if meters.has_next or meters.has_prev %}
+                <div class="mt-4 d-flex justify-content-center">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination">
+                            <!-- 上一页 -->
+                            <li class="page-item {% if not meters.has_prev %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.prev_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                            
+                            <!-- 当前页 -->
+                            <li class="page-item active">
+                                <span class="page-link">{{ meters.page }}</span>
+                            </li>
+                            
+                            <!-- 下一页 -->
+                            <li class="page-item {% if not meters.has_next %}disabled{% endif %}">
+                                <a class="page-link" href="{{ url_for('out_inventory', page=meters.next_num, model=selected_model, operator=selected_operator, diameter=selected_diameter, warehouse=selected_warehouse) }}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
             {% else %}
                 <div class="alert alert-info text-center py-5">
                     <i class="fas fa-info-circle" style="font-size: 3rem; opacity: 0.5;"></i>

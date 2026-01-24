@@ -6,13 +6,22 @@
 
 ## 功能特点
 
-### 1. 单个水表出入库
+### 1. 用户管理
+- 支持用户登录和权限验证，使用Flask-Login实现
+- 支持添加、修改和删除用户
+- 支持修改用户密码
+- 不区分管理员和普通用户，所有用户拥有相同权限
+- 可查看用户列表，包含创建时间等信息
+
+### 2. 单个水表出入库
 - 支持单个水表的入库操作，可录入型号、运营商、口径、库房、数量等信息
 - 支持单个水表的出库操作，自动检查库存是否足够
 - 直观的表单界面，操作简单便捷
 - 型号、运营商、口径、库房均为下拉选择，确保数据准确性
+- 口径选择在库房前面，选择口径后动态加载对应库存信息
+- 支持动态库房加载，根据型号和口径显示可用库房及库存
 
-### 2. Excel批量出入库
+### 3. Excel批量出入库
 - 支持从Excel文件批量导入水表入库（不限制文件大小）
 - 支持从Excel文件批量导出水表出库（不限制文件大小）
 - 批量操作前提供数据预览，显示有效数据和错误信息
@@ -22,14 +31,15 @@
 - 支持下载Excel模板，便于准备数据
 - 模板包含下拉选择框，确保数据准确性
 
-### 3. 库存查询
+### 4. 库存查询
 - 区分在库水表和已出库水表查询
 - 支持按型号、运营商、口径、库房筛选
 - 支持将查询结果导出为Excel文件
 - 直观的表格展示，便于统计分析
 - 集成了搜索功能，无需单独的搜索菜单
+- 支持分页显示，每页显示20条记录，提高加载速度
 
-### 4. 配置管理
+### 5. 配置管理
 - 可自定义库房列表
 - 可自定义口径列表
 - 可自定义型号列表
@@ -37,51 +47,73 @@
 - 支持动态配置，无需修改代码
 - 配置项使用多行文本域，方便编辑大量数据
 
-### 5. 数据库设计
+### 6. 出入库日志管理
+- 记录所有入库和出库操作
+- 支持按操作类型、时间范围筛选
+- 支持撤回操作，可撤销错误的出入库记录
+- 日志包含操作人、操作时间、数量等详细信息
+- 支持分页显示，每页显示20条记录
+
+### 7. 数据库设计
 - 默认使用SQLite3数据库，无需额外安装数据库软件
-- 包含水表信息表、出入库记录表和系统配置表
+- 包含水表信息表、出入库记录表、系统配置表和用户表
 - 按属性（型号、运营商、口径、库房）管理水表，不使用表号
 - 外键约束确保数据完整性
+- 为关键字段添加索引，提高查询性能
 
-### 6. 系统优化
+### 8. 系统优化
 - 响应式设计，适配移动端浏览器
 - 使用本地资源（Bootstrap、Font Awesome），适合内网部署
 - 现代化的UI设计，美观易用
 - 优化的数据库查询，提高性能
+- 添加数据库索引，加速查询
+- 实现分页功能，减少单次数据加载量
+- 使用joinedload优化关联查询，避免N+1问题
+- 优化get_config()函数，提高配置读取效率
 
 ## 技术栈
 
 - **后端框架**：Flask 3.1+
 - **数据库ORM**：Flask-SQLAlchemy 3.1+
-- **数据库**：MySQL 5.7（支持SQLite3、PostgreSQL迁移）
-- **数据库驱动**：pymysql
+- **数据库**：SQLite3（支持MySQL、PostgreSQL迁移）
+- **数据库驱动**：pymysql（MySQL）
 - **前端框架**：Bootstrap 5
 - **图标库**：Font Awesome 6
 - **文件处理**：pandas + openpyxl
+- **用户认证**：Flask-Login
 - **开发语言**：Python 3.7+
+
+## 性能优化
+
+### 1. 数据库索引
+- 为WaterMeter表的model、diameter、warehouse和quantity字段添加索引
+- 为InventoryRecord表的water_meter_id、type和record_date字段添加索引
+- 索引显著提高查询速度，特别是在筛选和排序操作时
+
+### 2. 分页功能
+- 为库存查询页面添加分页，每页显示20条记录
+- 为已出库查询页面添加分页，每页显示20条记录
+- 为出入库日志页面添加分页，每页显示20条记录
+- 分页减少单次查询的数据量，提高页面加载速度
+
+### 3. 查询优化
+- 使用joinedload预加载关联数据，避免N+1查询问题
+- 优化get_config()函数，移除不必要的数据库会话操作
+- 优化库存查询逻辑，减少不必要的数据库调用
+- 动态加载库房数据，根据型号和口径显示可用库房
+
+### 4. 响应式设计
+- 优化移动端适配，确保在手机和平板上正常显示
+- 表格添加横向滚动，适应小屏幕设备
+- 表单元素优化，提高移动端操作体验
 
 ## 安装步骤
 
-### 1. 数据库准备
-
-在MySQL 5.7中执行初始化脚本：
-
-```bash
-# 登录MySQL
-mysql -u root -p
-# 输入密码：a1234567
-
-# 执行初始化脚本
-source /path/to/project/mysql_init.sql
-```
-
-初始化脚本将创建数据库、表结构并插入默认配置数据。
-
-### 2. 项目部署
+### 1. 项目部署
 
 1. **克隆或下载项目**
    ```
-   cd d:\trae_projects\p1
+   cd c:\trae_projects\watermetermgr
    ```
 
 2. **安装依赖包**
@@ -89,38 +121,57 @@ source /path/to/project/mysql_init.sql
    pip install -r requirements.txt
    ```
 
-3. **配置数据库连接**
-   修改`config.py`中的数据库连接信息（如果需要）：
-   ```python
-   SQLALCHEMY_DATABASE_URI = 'mysql+pymysql://root:a1234567@localhost:3306/water_meter?charset=utf8mb4'
-   ```
-
-4. **运行应用**
+3. **运行应用**
    ```
    python app.py
    ```
 
-5. **访问系统**
+4. **访问系统**
    在浏览器中输入以下地址访问系统：
    ```
-   http://localhost:5000
+   http://localhost:4567
    ```
+
+5. **默认用户**
+   - 首次运行系统时，会自动创建默认管理员用户
+   - 用户名：admin
+   - 密码：admin
+   - 建议登录后立即修改密码
+
+## 数据库初始化
+
+- 系统首次运行时，会自动创建SQLite数据库文件
+- 数据库文件位于`instance/water_meter.db`
+- 自动初始化默认配置数据，包括型号、口径、库房和运营商列表
+- 支持动态修改配置，无需重新生成数据库
 
 ## 使用说明
 
-### 1. 单个水表入库
+### 1. 用户登录
+1. 在浏览器中输入系统地址
+2. 输入用户名和密码
+3. 点击"登录"按钮进入系统
+
+### 2. 用户管理
+1. 点击顶部导航栏的"用户管理"
+2. 可查看所有用户列表
+3. 点击"添加用户"按钮添加新用户
+4. 点击"修改密码"链接修改用户密码
+5. 点击"删除"按钮删除用户
+
+### 3. 单个水表入库
 1. 点击顶部导航栏的"入库管理" → "单个入库"
 2. 选择型号、运营商、口径、库房
 3. 填写入库数量（必填）
 4. 点击"确认入库"按钮完成操作
 
-### 2. 单个水表出库
+### 4. 单个水表出库
 1. 点击顶部导航栏的"出库管理" → "单个出库"
 2. 选择型号、运营商、口径、库房
 3. 填写出库数量（必填）
 4. 点击"确认出库"按钮完成操作
 
-### 3. Excel批量入库
+### 5. Excel批量入库
 1. 点击顶部导航栏的"入库管理" → "Excel批量入库"
 2. 点击"下载入库模板"获取Excel模板
 3. 按照模板格式填写数据（型号、运营商、口径、库房、数量）
@@ -128,7 +179,7 @@ source /path/to/project/mysql_init.sql
 5. 查看数据预览，检查有效数据和错误信息
 6. 点击"确认入库"按钮完成批量操作
 
-### 4. Excel批量出库
+### 6. Excel批量出库
 1. 点击顶部导航栏的"出库管理" → "Excel批量出库"
 2. 点击"下载出库模板"获取Excel模板
 3. 按照模板格式填写数据（型号、运营商、口径、库房、出库数量）
@@ -136,13 +187,20 @@ source /path/to/project/mysql_init.sql
 5. 查看数据预览，检查有效数据和错误信息
 6. 点击"确认出库"按钮完成批量操作
 
-### 5. 库存查询
+### 7. 库存查询
 1. 点击顶部导航栏的"库存查询" → "在库水表查询"或"已出库水表查询"
 2. 使用筛选条件（型号、运营商、口径、库房）缩小查询范围
 3. 点击"查询"按钮查看结果
-4. 点击"导出Excel"按钮导出水表清单
+4. 使用分页导航浏览更多记录
+5. 点击"导出Excel"按钮导出水表清单
 
-### 6. 配置管理
+### 8. 出入库日志管理
+1. 点击顶部导航栏的"出入库日志"
+2. 查看所有出入库操作记录
+3. 使用分页导航浏览更多记录
+4. 点击"撤回"按钮撤销错误的出入库记录
+
+### 9. 配置管理
 1. 点击顶部导航栏的"配置管理"
 2. 在文本域中修改库房列表（逗号分隔）
 3. 在文本域中修改口径列表（逗号分隔）
@@ -153,35 +211,42 @@ source /path/to/project/mysql_init.sql
 ## 项目结构
 
 ```
-water_meter_system/
-├── app.py              # 应用主入口
-├── config.py           # 配置文件
-├── models.py           # 数据库模型
-├── views.py            # 视图和业务逻辑
-├── requirements.txt    # 依赖包列表
-├── README.md           # 项目说明文档
-├── mysql_init.sql      # MySQL初始化脚本
-├── templates/          # HTML模板
-│   ├── base.html       # 基础模板
-│   ├── index.html      # 首页
-│   ├── single_in.html  # 单个入库
-│   ├── single_out.html # 单个出库
-│   ├── batch_in.html   # 批量入库
-│   ├── batch_in_preview.html # 批量入库预览
-│   ├── batch_out.html  # 批量出库
-│   ├── batch_out_preview.html # 批量出库预览
-│   ├── inventory.html  # 在库水表查询
-│   ├── out_inventory.html # 已出库水表查询
-│   └── config.html     # 配置管理
-├── static/             # 静态资源
-│   ├── css/            # 样式文件
+watermetermgr/
+├── instance/
+│   └── water_meter.db    # SQLite数据库文件
+├── static/               # 静态资源
+│   ├── css/              # 样式文件
+│   │   ├── all.min.css
 │   │   └── bootstrap.min.css
-│   ├── js/             # JavaScript文件
-│   │   └── bootstrap.bundle.min.js
-│   └── fontawesome/    # Font Awesome图标库
-│       └── css/
-│           └── all.min.css
-└── uploads/            # 临时文件上传目录
+│   ├── fontawesome/      # Font Awesome图标库
+│   │   ├── css/
+│   │   ├── js/
+│   │   └── webfonts/
+│   └── js/
+│       └── bootstrap.bundle.min.js
+├── templates/            # HTML模板
+│   ├── add_user.html     # 添加用户
+│   ├── base.html         # 基础模板
+│   ├── batch_in.html     # 批量入库
+│   ├── batch_in_preview.html # 批量入库预览
+│   ├── batch_out.html    # 批量出库
+│   ├── batch_out_preview.html # 批量出库预览
+│   ├── change_password.html # 修改密码
+│   ├── config.html       # 配置管理
+│   ├── index.html        # 首页
+│   ├── inventory.html    # 在库水表查询
+│   ├── inventory_log.html # 出入库日志
+│   ├── login.html        # 登录页面
+│   ├── out_inventory.html # 已出库水表查询
+│   ├── search.html       # 搜索页面
+│   ├── single_in.html    # 单个入库
+│   ├── single_out.html   # 单个出库
+│   └── users.html        # 用户列表
+├── app.py                # 应用主入口
+├── config.py             # 配置文件
+├── models.py             # 数据库模型
+├── requirements.txt      # 依赖包列表
+└── README.md             # 项目说明文档
 ```
 
 ## 配置说明
@@ -192,10 +257,10 @@ water_meter_system/
 
 ```python
 # SQLite3配置（当前使用）
-SQLALCHEMY_DATABASE_URI = 'sqlite:///water_meter.db'
+SQLALCHEMY_DATABASE_URI = 'sqlite:///../instance/water_meter.db'
 
-# MySQL 5.7配置示例
-# SQLALCHEMY_DATABASE_URI = 'mysql+pymysql://root:a1234567@localhost:3306/water_meter?charset=utf8mb4'
+# MySQL配置示例
+# SQLALCHEMY_DATABASE_URI = 'mysql+pymysql://root:password@localhost:3306/water_meter?charset=utf8mb4'
 
 # PostgreSQL配置示例
 # SQLALCHEMY_DATABASE_URI = 'postgresql://username:password@localhost:5432/database_name'
@@ -204,30 +269,30 @@ SQLALCHEMY_DATABASE_URI = 'sqlite:///water_meter.db'
 ### 其他配置
 
 - `SECRET_KEY`：应用密钥，用于会话管理
-- `UPLOAD_FOLDER`：文件上传目录
+- `UPLOAD_FOLDER`：文件上传目录，默认`uploads/`
 - `MAX_CONTENT_LENGTH`：最大文件大小限制（当前设置为None，不限制大小）
 - `ALLOWED_EXTENSIONS`：允许的文件扩展名（默认.xlsx, .xls）
+- `DEBUG`：调试模式，默认False，适合生产环境
 
 ## 后续扩展建议
 
-1. **用户认证**：添加用户登录和权限管理功能
-2. **数据报表**：生成出入库统计报表和库存预警
-3. **数据导入导出**：支持更多数据格式（如CSV、JSON）
-4. **API接口**：提供RESTful API，支持与其他系统集成
-5. **日志管理**：添加操作日志和系统日志
-6. **数据备份**：实现自动数据备份功能
-7. **多用户支持**：记录操作人信息
-8. **条形码/二维码支持**：实现扫码出入库
+1. **数据报表**：生成出入库统计报表和库存预警
+2. **数据导入导出**：支持更多数据格式（如CSV、JSON）
+3. **API接口**：提供RESTful API，支持与其他系统集成
+4. **数据备份**：实现自动数据备份功能
+5. **条形码/二维码支持**：实现扫码出入库
+6. **数据分析**：添加数据可视化和分析功能
+7. **多仓库管理**：支持更复杂的仓库结构和库存转移
 
 ## 注意事项
 
-1. 首次运行系统时，需确保MySQL服务已启动
-2. 执行初始化脚本时，需使用有创建数据库权限的MySQL用户
-3. 上传的Excel文件会在处理完成后自动删除
-4. 请确保上传的Excel文件格式符合模板要求
-5. 建议定期备份数据库
-6. 系统使用本地静态资源，适合在内网环境部署
-7. 移动端浏览器已适配，支持在手机和平板上使用
+1. 首次运行系统时，会自动创建SQLite数据库和默认用户
+2. 上传的Excel文件会在处理完成后自动删除
+3. 请确保上传的Excel文件格式符合模板要求
+4. 建议定期备份数据库文件
+5. 系统使用本地静态资源，适合在内网环境部署
+6. 移动端浏览器已适配，支持在手机和平板上使用
+7. 系统支持动态配置，无需重启即可生效
 
 ## 许可证
 
@@ -239,5 +304,5 @@ SQLALCHEMY_DATABASE_URI = 'sqlite:///water_meter.db'
 
 ---
 
-**版本**：v3.0
-**更新日期**：2026-01-23
+**版本**：v4.0
+**更新日期**：2026-01-24

@@ -24,11 +24,11 @@ class WaterMeter(db.Model):
     __tablename__ = 'water_meter'
     
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='记录ID')
-    model = db.Column(db.String(20), nullable=False, comment='水表型号：NB、4G、蓝牙')
+    model = db.Column(db.String(20), nullable=False, index=True, comment='水表型号：NB、4G、蓝牙')
     operator = db.Column(db.String(20), nullable=True, default=None, comment='运营商')
-    diameter = db.Column(db.String(20), nullable=False, comment='口径')
-    warehouse = db.Column(db.String(20), nullable=False, comment='库房')
-    quantity = db.Column(db.Integer, nullable=False, default=0, comment='库存数量')
+    diameter = db.Column(db.String(20), nullable=False, index=True, comment='口径')
+    warehouse = db.Column(db.String(20), nullable=False, index=True, comment='库房')
+    quantity = db.Column(db.Integer, nullable=False, default=0, index=True, comment='库存数量')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建日期')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新日期')
     
@@ -43,14 +43,15 @@ class InventoryRecord(db.Model):
     __tablename__ = 'inventory_record'
     
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='记录ID')
-    water_meter_id = db.Column(db.Integer, db.ForeignKey('water_meter.id'), nullable=False, comment='水表记录ID')
-    type = db.Column(db.String(10), nullable=False, comment='记录类型：in=入库，out=出库')
+    water_meter_id = db.Column(db.Integer, db.ForeignKey('water_meter.id'), nullable=False, index=True, comment='水表记录ID')
+    type = db.Column(db.String(10), nullable=False, index=True, comment='记录类型：in=入库，out=出库')
     quantity = db.Column(db.Integer, nullable=False, comment='数量')
-    record_date = db.Column(db.DateTime, default=datetime.utcnow, comment='记录日期')
+    record_date = db.Column(db.DateTime, default=datetime.utcnow, index=True, comment='记录日期')
+    operator = db.Column(db.String(50), nullable=False, comment='操作员')
     notes = db.Column(db.Text, comment='备注')
     
     def __repr__(self):
-        return f'<InventoryRecord {self.id} - {self.type} - {self.quantity}>'
+        return f'<InventoryRecord {self.id} - {self.type} - {self.quantity} - {self.operator}>'
 
 
 class User(db.Model, UserMixin):
@@ -60,7 +61,6 @@ class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='用户ID')
     username = db.Column(db.String(50), unique=True, nullable=False, comment='用户名')
     password_hash = db.Column(db.String(128), nullable=False, comment='密码哈希')
-    role = db.Column(db.String(20), nullable=False, default='user', comment='角色：admin或user')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建时间')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, comment='更新时间')
     
@@ -77,9 +77,5 @@ class User(db.Model, UserMixin):
     def verify_password(self, password):
         return check_password_hash(self.password_hash, password)
     
-    # 检查是否为管理员
-    def is_admin(self):
-        return self.role == 'admin'
-    
     def __repr__(self):
-        return f'<User {self.username} - {self.role}>'
+        return f'<User {self.username}>'

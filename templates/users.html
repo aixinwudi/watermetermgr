@@ -38,8 +38,8 @@
                             <td>{{ user.id }}</td>
                             <td>{{ user.username }}</td>
                             <td>
-                                <span class="badge bg-{% if user.is_admin() %}primary{% else %}secondary{% endif %}">
-                                    {{ '管理员' if user.is_admin() else '普通用户' }}
+                                <span class="badge bg-secondary">
+                                    用户
                                 </span>
                             </td>
                             <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>

@@ -14,8 +14,8 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or secrets.token_urlsafe(32)
     
     # 数据库配置 - SQLite3
-    # 使用SQLite3数据库，文件存储在项目根目录
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///water_meter.db'
+    # 使用SQLite3数据库，文件存储在instance目录
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance', 'water_meter.db')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # 文件上传配置
