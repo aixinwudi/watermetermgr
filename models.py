@@ -51,9 +51,26 @@ class InventoryRecord(db.Model):
     operator = db.Column(db.String(50), nullable=False, comment='操作员')
     notes = db.Column(db.Text, comment='备注')
     amount = db.Column(DECIMAL(10, 2), nullable=True, default=None, comment='金额')
+
+    # 关联的备注照片（可选）
+    photos = db.relationship('RecordPhoto', backref='inventory_record', lazy=True, cascade='all, delete-orphan')
     
     def __repr__(self):
         return f'<InventoryRecord {self.id} - {self.type} - {self.quantity} - {self.operator}>'
+
+
+class RecordPhoto(db.Model):
+    """出入库记录关联的备注照片模型（可选功能）"""
+    __tablename__ = 'record_photo'
+    
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True, comment='照片ID')
+    inventory_record_id = db.Column(db.Integer, db.ForeignKey('inventory_record.id', ondelete='CASCADE'), nullable=False, index=True, comment='出入库记录ID')
+    file_path = db.Column(db.String(255), nullable=False, comment='存储路径')
+    remark = db.Column(db.String(500), nullable=True, comment='照片备注')
+    created_at = db.Column(db.DateTime, default=datetime.now, comment='上传时间')
+    
+    def __repr__(self):
+        return f'<RecordPhoto {self.id} - record {self.inventory_record_id}>'
 
 
 class User(db.Model, UserMixin):

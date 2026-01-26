@@ -25,3 +25,7 @@ class Config:
     
     # 允许的文件扩展名
     ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
+
+    # 照片上传配置（可选功能：备注照片）
+    PHOTOS_UPLOAD_FOLDER = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'uploads', 'photos')
+    ALLOWED_PHOTO_EXTENSIONS = {'jpg', 'jpeg', 'png', 'gif', 'webp'}

@@ -3,11 +3,12 @@
 视图函数和业务逻辑实现
 """
 
-from flask import render_template, request, redirect, url_for, flash, jsonify
+from flask import render_template, request, redirect, url_for, flash, jsonify, send_from_directory
 from app import app, db
-from models import WaterMeter, InventoryRecord, Config, User
+from models import WaterMeter, InventoryRecord, Config, User, RecordPhoto
 from flask_login import login_user, logout_user, login_required, current_user
 import os
+import uuid
 import pandas as pd
 from werkzeug.utils import secure_filename
 from datetime import datetime
@@ -15,6 +16,9 @@ from datetime import datetime
 # 确保上传目录存在
 if not os.path.exists(app.config['UPLOAD_FOLDER']):
     os.makedirs(app.config['UPLOAD_FOLDER'])
+photos_dir = app.config.get('PHOTOS_UPLOAD_FOLDER')
+if photos_dir and not os.path.exists(photos_dir):
+    os.makedirs(photos_dir)
 
 # 登录路由
 @app.route('/login', methods=['GET', 'POST'])
@@ -169,6 +173,38 @@ def allowed_file(filename):
     """
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
 
+
+def allowed_photo_file(filename):
+    """检查照片文件扩展名是否允许"""
+    if not filename or '.' not in filename:
+        return False
+    return filename.rsplit('.', 1)[1].lower() in app.config.get('ALLOWED_PHOTO_EXTENSIONS', {'jpg', 'jpeg', 'png', 'gif', 'webp'})
+
+
+def save_record_photos(record_id, file_list, remarks_list):
+    """保存出入库记录关联的备注照片。不提交事务，由调用方 commit。
+    file_list: request.files.getlist('photos')，remarks_list: request.form.getlist('photo_remarks')
+    """
+    base = app.config.get('PHOTOS_UPLOAD_FOLDER')
+    if not base or not os.path.isdir(base):
+        return
+    remarks_list = list(remarks_list) if remarks_list else []
+    for i, f in enumerate(file_list or []):
+        if not f or not f.filename:
+            continue
+        if not allowed_photo_file(f.filename):
+            continue
+        ext = f.filename.rsplit('.', 1)[1].lower()
+        name = f"record_{record_id}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:8]}.{ext}"
+        path = os.path.join(base, name)
+        try:
+            f.save(path)
+        except Exception:
+            continue
+        remark = (remarks_list[i].strip() or None) if i < len(remarks_list) else None
+        photo = RecordPhoto(inventory_record_id=record_id, file_path=name, remark=remark)
+        db.session.add(photo)
+
 @app.route('/')
 @login_required
 def index():
@@ -301,9 +337,13 @@ def single_in():
             notes=notes,
             amount=None
         )
-        
-        # 保存到数据库
         db.session.add(record)
+        db.session.flush()
+        # 可选：保存备注照片
+        photos = request.files.getlist('photos')
+        remarks = request.form.getlist('photo_remarks')
+        if photos:
+            save_record_photos(record.id, photos, remarks or [])
         db.session.commit()
         
         flash(f'{model}水表 {diameter} {operator} 批量入库成功，数量：{quantity}', 'success')
@@ -422,9 +462,13 @@ def single_out():
             notes=notes,
             amount=amount
         )
-        
-        # 保存到数据库
         db.session.add(record)
+        db.session.flush()
+        # 可选：保存备注照片
+        photos = request.files.getlist('photos')
+        remarks = request.form.getlist('photo_remarks')
+        if photos:
+            save_record_photos(record.id, photos, remarks or [])
         db.session.commit()
         
         flash(f'{model}水表 {diameter} {operator} 批量出库成功，数量：{quantity}', 'success')
@@ -1314,21 +1358,26 @@ def inventory_log():
                 meter = WaterMeter.query.get_or_404(record.water_meter_id)
                 
                 # 根据记录类型进行撤回操作
+                rec_type = record.type
+                rec_qty = record.quantity
                 if record.type == 'in':
-                    # 入库记录撤回，减少库存
                     meter.quantity -= record.quantity
-                    # 如果库存为负数，设置为0
                     if meter.quantity < 0:
                         meter.quantity = 0
                 elif record.type == 'out':
-                    # 出库记录撤回，增加库存
                     meter.quantity += record.quantity
-                
-                # 删除出入库记录
+                # 删除关联的备注照片文件
+                base = app.config.get('PHOTOS_UPLOAD_FOLDER')
+                for p in list(record.photos):
+                    fp = os.path.join(base, p.file_path) if base and p.file_path else None
+                    if fp and os.path.isfile(fp):
+                        try:
+                            os.remove(fp)
+                        except Exception:
+                            pass
                 db.session.delete(record)
                 db.session.commit()
-                
-                flash(f'成功撤回{record.type}库记录，数量：{record.quantity}', 'success')
+                flash(f'成功撤回{rec_type}库记录，数量：{rec_qty}', 'success')
             except Exception as e:
                 flash(f'撤回失败：{str(e)}', 'danger')
             return redirect(url_for('inventory_log', **request.args))
@@ -1340,9 +1389,10 @@ def inventory_log():
     page = request.args.get('page', 1, type=int)
     per_page = 20
     
-    # 构建查询，使用joinedload预加载关联的水表数据，避免N+1查询
+    # 构建查询，预加载水表与备注照片
     query = InventoryRecord.query.options(
-        db.joinedload(InventoryRecord.water_meter)
+        db.joinedload(InventoryRecord.water_meter),
+        db.joinedload(InventoryRecord.photos)
     )
     
     # 添加备注模糊搜索条件
@@ -1352,9 +1402,10 @@ def inventory_log():
     # 按时间倒序排列
     records = query.order_by(InventoryRecord.record_date.desc()).paginate(page=page, per_page=per_page)
     
-    # 准备日志数据
+    # 准备日志数据（含备注照片）
     log_data = []
     for record in records.items:
+        photos = [{'id': p.id, 'url': url_for('serve_photo', photo_id=p.id), 'remark': p.remark} for p in record.photos]
         log_data.append({
             'id': record.id,
             'model': record.water_meter.model,
@@ -1365,10 +1416,25 @@ def inventory_log():
             'quantity': record.quantity,
             'amount': record.amount,
             'record_date': record.record_date.strftime('%Y-%m-%d %H:%M:%S'),
-            'notes': record.notes
+            'notes': record.notes,
+            'photos': photos
         })
     
     return render_template('inventory_log.html', records=log_data, pagination=records)
+
+
+@app.route('/photo/<int:photo_id>')
+@login_required
+def serve_photo(photo_id):
+    """查看出入库记录关联的备注照片"""
+    photo = RecordPhoto.query.get_or_404(photo_id)
+    base = app.config.get('PHOTOS_UPLOAD_FOLDER')
+    if not base or not photo.file_path:
+        return '', 404
+    path = os.path.join(base, photo.file_path)
+    if not os.path.isfile(path):
+        return '', 404
+    return send_from_directory(base, photo.file_path, as_attachment=False)
 
 
 @app.route('/get_warehouses')
