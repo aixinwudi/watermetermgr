@@ -1423,6 +1423,27 @@ def inventory_log():
     return render_template('inventory_log.html', records=log_data, pagination=records)
 
 
+@app.route('/record/<int:record_id>/photos')
+@login_required
+def record_photos(record_id):
+    """新标签页展示某条出入库记录的备注照片"""
+    record = InventoryRecord.query.options(
+        db.joinedload(InventoryRecord.water_meter),
+        db.joinedload(InventoryRecord.photos)
+    ).get_or_404(record_id)
+    photos = [{'id': p.id, 'url': url_for('serve_photo', photo_id=p.id), 'remark': p.remark} for p in record.photos]
+    rec_info = {
+        'id': record.id,
+        'model': record.water_meter.model,
+        'diameter': record.water_meter.diameter,
+        'warehouse': record.water_meter.warehouse,
+        'type': '入库' if record.type == 'in' else '出库',
+        'quantity': record.quantity,
+        'record_date': record.record_date.strftime('%Y-%m-%d %H:%M:%S'),
+    }
+    return render_template('record_photos.html', record=rec_info, photos=photos)
+
+
 @app.route('/photo/<int:photo_id>')
 @login_required
 def serve_photo(photo_id):

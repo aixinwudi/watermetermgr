@@ -92,10 +92,10 @@
                             <td>{{ record.notes or '-' }}</td>
                             <td>
                                 {% if record.photos %}
-                                <button type="button" class="btn btn-sm btn-outline-primary view-photos" 
-                                        data-photos='{{ record.photos | tojson }}' title="查看照片">
+                                <a href="{{ url_for('record_photos', record_id=record.id) }}" target="_blank" rel="noopener"
+                                   class="btn btn-sm btn-outline-primary" title="新标签页查看照片">
                                     <i class="fas fa-images me-1"></i>{{ record.photos|length }} 张
-                                </button>
+                                </a>
                                 {% else %}
                                 <span class="text-muted">-</span>
                                 {% endif %}
@@ -190,40 +190,6 @@
             </div>
             {% endif %}
 
-            <!-- 查看备注照片模态框 -->
-            <div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoModalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="photoModalLabel">
-                                <i class="fas fa-images me-2"></i>备注照片
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body" id="photoModalBody">
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
-
-    <script>
-        document.querySelectorAll('.view-photos').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                var photos = JSON.parse(this.getAttribute('data-photos') || '[]');
-                var html = '';
-                photos.forEach(function(p) {
-                    html += '<div class="mb-4">';
-                    html += '<img src="' + (p.url || ('/photo/' + p.id)) + '" class="img-fluid rounded shadow-sm mb-2" alt="照片" style="max-height:320px">';
-                    if (p.remark) {
-                        html += '<p class="text-muted small mb-0"><i class="fas fa-comment me-1"></i>' + (String(p.remark).replace(/</g, '&lt;').replace(/>/g, '&gt;')) + '</p>';
-                    }
-                    html += '</div>';
-                });
-                document.getElementById('photoModalBody').innerHTML = html || '<p class="text-muted">暂无照片</p>';
-                new bootstrap.Modal(document.getElementById('photoModal')).show();
-            });
-        });
-    </script>
 {% endblock %}
