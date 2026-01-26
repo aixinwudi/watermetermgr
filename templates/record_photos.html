@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}备注照片 - 记录 #{{ record.id }} - 水表出入库系统{% endblock %}
+
+{% block content %}
+<div class="card shadow-lg rounded-4">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">
+            <i class="fas fa-images me-2"></i>备注照片 — 记录 #{{ record.id }}
+        </h4>
+        <a href="{{ url_for('inventory_log') }}" class="btn btn-light btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>返回日志
+        </a>
+    </div>
+    <div class="card-body p-4">
+        <p class="text-muted small mb-4">
+            {{ record.type }} · {{ record.model }} {{ record.diameter }} {{ record.warehouse }} · 数量 {{ record.quantity }} · {{ record.record_date }}
+        </p>
+        {% if photos %}
+        <div class="row g-4">
+            {% for p in photos %}
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="border rounded p-3 h-100">
+                    <a href="{{ p.url }}" target="_blank" rel="noopener" class="d-block mb-2">
+                        <img src="{{ p.url }}" class="img-fluid rounded shadow-sm w-100" alt="照片" style="max-height:280px; object-fit:contain;">
+                    </a>
+                    {% if p.remark %}
+                    <p class="text-muted small mb-0"><i class="fas fa-comment me-1"></i>{{ p.remark }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">该记录暂无备注照片。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
