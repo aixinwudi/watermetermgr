@@ -10,7 +10,7 @@
             </h4>
         </div>
         <div class="card-body p-5">
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <div class="row g-4">
                     <div class="col-md-6">
                         <div class="mb-3">
@@ -87,6 +87,20 @@
                             <div class="form-text text-muted">请输入备注信息，可选</div>
                         </div>
                     </div>
+                    <!-- 可选：备注照片 -->
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-camera me-2 text-primary"></i>
+                                照片 <span class="badge bg-secondary">可选</span>
+                            </label>
+                            <div id="photoRows" class="photo-rows"></div>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="addPhotoBtn">
+                                <i class="fas fa-plus me-1"></i>添加照片
+                            </button>
+                            <div class="form-text text-muted">可为每张照片添加备注（如：外观、批次等），支持 jpg、png、gif、webp</div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="mt-5 text-center">
@@ -139,5 +153,23 @@
         
         // 当型号变化时重新加载仓库
         document.getElementById('model').addEventListener('change', loadWarehouses);
+
+        // 可选照片：添加/删除行
+        const photoRows = document.getElementById('photoRows');
+        const addPhotoBtn = document.getElementById('addPhotoBtn');
+        let photoIndex = 0;
+        function addPhotoRow() {
+            const div = document.createElement('div');
+            div.className = 'd-flex align-items-center gap-2 mb-2 photo-row';
+            div.innerHTML = `
+                <input type="file" name="photos" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm" style="max-width:220px">
+                <input type="text" name="photo_remarks" placeholder="备注（可选）" class="form-control form-control-sm" style="max-width:200px">
+                <button type="button" class="btn btn-outline-danger btn-sm remove-photo" title="删除"><i class="fas fa-trash-alt"></i></button>
+            `;
+            div.querySelector('.remove-photo').addEventListener('click', () => div.remove());
+            photoRows.appendChild(div);
+            photoIndex++;
+        }
+        addPhotoBtn.addEventListener('click', addPhotoRow);
     </script>
 {% endblock %}

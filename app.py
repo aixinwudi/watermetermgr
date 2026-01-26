@@ -39,6 +39,10 @@ if __name__ == '__main__':
     # 确保数据库表已创建
     with app.app_context():
         db.create_all()
+        # 确保照片上传目录存在
+        photos_dir = app.config.get('PHOTOS_UPLOAD_FOLDER')
+        if photos_dir and not os.path.exists(photos_dir):
+            os.makedirs(photos_dir)
         
         # 初始化默认配置
         from views import init_default_config
