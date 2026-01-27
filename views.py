@@ -212,11 +212,14 @@ def index():
     # 计算统计数据
     from datetime import datetime
     
-    # 总水表数量（按类型统计总数）
+    # 总水表数量（所有水表记录的数量总和）
     total_meters = db.session.query(db.func.sum(WaterMeter.quantity)).scalar() or 0
     
-    # 在库水表数量
-    in_stock_meters = total_meters
+    # 在库水表数量（库存大于0的水表数量总和）
+    in_stock_meters = db.session.query(db.func.sum(WaterMeter.quantity)).filter(WaterMeter.quantity > 0).scalar() or 0
+    
+    # 已出库数量（所有出库记录的数量总和）
+    out_stock_meters = db.session.query(db.func.sum(InventoryRecord.quantity)).filter(InventoryRecord.type == 'out').scalar() or 0
     
     # 操作记录总数
     total_records = InventoryRecord.query.count()
@@ -230,7 +233,7 @@ def index():
     return render_template('index.html', 
                           total_meters=total_meters, 
                           in_stock_meters=in_stock_meters, 
-                          out_stock_meters=0, 
+                          out_stock_meters=out_stock_meters, 
                           total_records=total_records, 
                           current_time=current_time,
                           zero_stock_meters=zero_stock_meters)
