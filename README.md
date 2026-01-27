@@ -131,7 +131,7 @@
 
 1. **克隆或下载项目**
    ```
-   cd c:\trae_projects\watermetermgr
+   git clone https://gitee.com/aixinwudi/watermetermgr.git
    ```
 
 2. **安装依赖包**
