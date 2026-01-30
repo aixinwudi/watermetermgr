@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}出库成功 - 水表出入库系统{% endblock %}
+
+{% block content %}
+    <div class="card shadow-lg rounded-4">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-check-circle me-2"></i>出库成功
+            </h4>
+        </div>
+        <div class="card-body p-5">
+            <!-- 出库信息展示 -->
+            <div class="mb-6">
+                <h5 class="text-center mb-4">出库单</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <!-- 客户信息 -->
+                            {% if out_info.customer_name %}
+                            <tr>
+                                <th class="text-end w-25">客户名称：</th>
+                                <td>{{ out_info.customer_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">联系人：</th>
+                                <td>{{ out_info.contact_person or '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">联系电话：</th>
+                                <td>{{ out_info.contact_phone or '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">客户地址：</th>
+                                <td>{{ out_info.customer_address or '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">收货地址：</th>
+                                <td>{{ out_info.shipping_address or '无' }}</td>
+                            </tr>
+                            {% endif %}
+                            
+                            <!-- 出库信息 -->
+                            <tr>
+                                <th class="text-end">水表型号：</th>
+                                <td>{{ out_info.model }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">运营商：</th>
+                                <td>{{ out_info.operator or '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">口径：</th>
+                                <td>{{ out_info.diameter }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">库房：</th>
+                                <td>{{ out_info.warehouse }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">出库数量：</th>
+                                <td>{{ out_info.quantity }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">金额：</th>
+                                <td>{{ '¥{:.2f}'.format(out_info.amount) if out_info.amount else '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">备注：</th>
+                                <td>{{ out_info.notes or '无' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">操作员：</th>
+                                <td>{{ out_info.operator_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-end">出库日期：</th>
+                                <td>{{ out_info.date }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="mt-5 text-center">
+                <a href="{{ url_for('single_out') }}" class="btn btn-outline-secondary btn-lg shadow-sm">
+                    <i class="fas fa-arrow-left me-2"></i>返回出库
+                </a>
+                <button type="button" class="btn btn-primary btn-lg shadow-sm ms-3" onclick="printOutOrder()">
+                    <i class="fas fa-print me-2"></i>打印出库单
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-lg shadow-sm ms-3">
+                    <i class="fas fa-home me-2"></i>返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 打印模板 -->
+    <div id="printTemplate" style="display: none;">
+        <div style="width: 800px; margin: 0 auto; padding: 20px; font-family: SimSun, serif;">
+            <div class="text-center mb-4">
+                <h2 style="margin: 0;">出库单</h2>
+            </div>
+            <hr style="border: 1px solid #000; margin: 20px 0;">
+            
+            <!-- 客户信息 -->
+            {% if out_info.customer_name %}
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;">
+                <tbody>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000; width: 25%;">客户名称：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.customer_name }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">联系人：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.contact_person or '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">联系电话：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.contact_phone or '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">客户地址：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.customer_address or '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">收货地址：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.shipping_address or '无' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            {% endif %}
+            
+            <!-- 出库信息 -->
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tbody>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000; width: 25%;">水表型号：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.model }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">运营商：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.operator or '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">口径：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.diameter }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">库房：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.warehouse }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">出库数量：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.quantity }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">金额：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ '¥{:.2f}'.format(out_info.amount) if out_info.amount else '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">备注：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.notes or '无' }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">操作员：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.operator_name }}</td>
+                    </tr>
+                    <tr>
+                        <th style="text-align: right; padding: 8px; border: 1px solid #000;">出库日期：</th>
+                        <td style="padding: 8px; border: 1px solid #000;">{{ out_info.date }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- 注意事项 -->
+            <div style="margin-top: 30px; padding: 15px; border: 1px solid #000;">
+                <h6 style="margin-top: 0; margin-bottom: 10px;">注意事项：</h6>
+                <ol style="margin: 0; padding-left: 20px;">
+                    <li style="margin-bottom: 5px;">收货时须与货运方共同开箱验收，未验收即签收的，物品短缺 / 破损等问题由收货单位自行承担；异常情况需出具书面说明，口头确认无效。</li>
+                    <li>收货单位盖章签字确认数量齐全后，将本单附页寄回或发送扫描件至发货单位。</li>
+                </ol>
+            </div>
+            
+            <hr style="border: 1px solid #000; margin: 20px 0;">
+            <div class="text-right mt-4">
+                <p>审核人：_______________</p>
+                <p>领用人：_______________</p>
+                <p>日期：{{ out_info.date.split(' ')[0] }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function printOutOrder() {
+            // 获取打印模板内容
+            const printContent = document.getElementById('printTemplate').innerHTML;
+            
+            // 创建新窗口
+            const printWindow = window.open('', '_blank');
+            
+            // 写入打印内容
+            printWindow.document.open();
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>出库单打印</title>
+                    <style>
+                        @media print {
+                            @page {
+                                size: A4;
+                                margin: 20mm;
+                            }
+                            body {
+                                font-family: SimSun, serif;
+                                font-size: 14px;
+                            }
+                            .no-print {
+                                display: none;
+                            }
+                        }
+                        body {
+                            font-family: SimSun, serif;
+                            font-size: 14px;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${printContent}
+                    <div class="no-print" style="text-align: center; margin-top: 20px;">
+                        <button onclick="window.print()" class="btn btn-primary">打印</button>
+                        <button onclick="window.close()" class="btn btn-secondary">关闭</button>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            
+            // 等待窗口加载完成后打印
+            printWindow.onload = function() {
+                printWindow.print();
+            };
+        }
+    </script>
+{% endblock %}

@@ -437,6 +437,13 @@ def single_out():
         if notes == '':
             notes = None
         
+        # 获取客户信息字段
+        customer_name = request.form.get('customer_name', '').strip() or None
+        contact_person = request.form.get('contact_person', '').strip() or None
+        contact_phone = request.form.get('contact_phone', '').strip() or None
+        customer_address = request.form.get('customer_address', '').strip() or None
+        shipping_address = request.form.get('shipping_address', '').strip() or None
+        
         # 查找对应的水表记录（型号、口径、库房相同即为同一产品）
         meter = WaterMeter.query.filter_by(
             model=model,
@@ -474,8 +481,29 @@ def single_out():
             save_record_photos(record.id, photos, remarks or [])
         db.session.commit()
         
+        # 构建出库信息，用于打印
+        out_info = {
+            'model': model,
+            'operator': operator,
+            'diameter': diameter,
+            'warehouse': warehouse,
+            'quantity': quantity,
+            'amount': amount,
+            'notes': notes,
+            'operator_name': current_user.username,
+            'date': datetime.now().strftime('%Y年%m月%d日 %H:%M:%S'),
+            'customer_name': customer_name,
+            'contact_person': contact_person,
+            'contact_phone': contact_phone,
+            'customer_address': customer_address,
+            'shipping_address': shipping_address
+        }
+        
         flash(f'{model}水表 {diameter} {operator} 批量出库成功，数量：{quantity}', 'success')
-        return redirect(url_for('single_out'))
+        # 重定向到出库成功页面，传递出库信息
+        from flask import session
+        session['out_info'] = out_info
+        return redirect(url_for('single_out_success'))
     
     return render_template('single_out.html', warehouses=warehouses, diameters=diameters, operators=allowed_operators, models=allowed_models)
 
@@ -819,6 +847,13 @@ def batch_out_confirm():
     """确认批量出库"""
     from flask import session
     
+    # 获取客户信息字段
+    customer_name = request.form.get('customer_name', '').strip() or None
+    contact_person = request.form.get('contact_person', '').strip() or None
+    contact_phone = request.form.get('contact_phone', '').strip() or None
+    customer_address = request.form.get('customer_address', '').strip() or None
+    shipping_address = request.form.get('shipping_address', '').strip() or None
+    
     # 获取临时文件路径和预览数据
     file_path = session.get('batch_out_file_path')
     preview_data = session.get('batch_out_preview_data')
@@ -874,8 +909,25 @@ def batch_out_confirm():
         # 提交事务
         db.session.commit()
         
+        # 构建批量出库信息，用于打印
+        batch_out_info = {
+            'success_count': success_count,
+            'failed_count': failed_count,
+            'operator_name': current_user.username,
+            'date': datetime.now().strftime('%Y年%m月%d日 %H:%M:%S'),
+            'records': [item for item in preview_data if item['valid']],
+            'customer_name': customer_name,
+            'contact_person': contact_person,
+            'contact_phone': contact_phone,
+            'customer_address': customer_address,
+            'shipping_address': shipping_address
+        }
+        
         flash(f'Excel批量出库完成：成功{success_count}条记录，失败{failed_count}条（不存在、库存不足或格式错误）', 'success')
-        return redirect(url_for('batch_out'))
+        # 重定向到批量出库成功页面，传递出库信息
+        from flask import session
+        session['batch_out_info'] = batch_out_info
+        return redirect(url_for('batch_out_success'))
         
     except Exception as e:
         flash(f'批量出库失败：{str(e)}', 'danger')
@@ -1236,6 +1288,32 @@ def config():
     operators = get_config('operators', '移动,电信,联通')
     
     return render_template('config.html', warehouses=warehouses, diameters=diameters, models=models, operators=operators, configs=configs)
+
+@app.route('/single_out_success')
+@login_required
+def single_out_success():
+    """单个出库成功页面，包含打印功能"""
+    from flask import session
+    out_info = session.get('out_info')
+    
+    if not out_info:
+        flash('未找到出库信息', 'danger')
+        return redirect(url_for('single_out'))
+    
+    return render_template('single_out_success.html', out_info=out_info)
+
+@app.route('/batch_out_success')
+@login_required
+def batch_out_success():
+    """批量出库成功页面，包含打印功能"""
+    from flask import session
+    batch_out_info = session.get('batch_out_info')
+    
+    if not batch_out_info:
+        flash('未找到批量出库信息', 'danger')
+        return redirect(url_for('batch_out'))
+    
+    return render_template('batch_out_success.html', batch_out_info=batch_out_info)
 
 @app.route('/download_in_template')
 @login_required
